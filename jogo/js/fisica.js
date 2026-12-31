@@ -12,18 +12,18 @@ export class Carro{constructor(t,x,z,yaw,cor,o={}){Object.assign(this,{t,x,z,yaw
   get f(){return[Math.sin(this.yaw),Math.cos(this.yaw)]}get v(){return this.vx*Math.sin(this.yaw)+this.vz*Math.cos(this.yaw)}get vel(){return Math.hypot(this.vx,this.vz)}
   passo(dt){const n=dt>.02?3:2,h=dt/n;for(let i=0;i<n;i++)this.sub(h);this.vis(dt);this.mat()}
   sub(h){const s=Math.sin(this.yaw),c=Math.cos(this.yaw);let vf=this.vx*s+this.vz*c,vl=this.vx*c-this.vz*s;const P=this.p,sp=Math.abs(vf);
-    const dm=lerp(.62,.10,clamp(sp/42,0,1)**.6);this.st+=clamp(this.dir*dm-this.st,-3.2*h,3.2*h)*1;
-    const ar=this.ar;const cl=ar?0:classe(this.x,this.z);let mu=(cl==0||cl==3&&0?.72:1.06)*(this.molhado?.8:1)*(P.m>5000?.8:1);const N=mu*G0/2;
+    const fa=this.facil,mt=P.moto,wb=this.a+this.b;const dm=fa?Math.min(.60,Math.atan(wb*(mt?9.4:8.8)/Math.max(vf*vf,1))+(this.mao?.12:.035)):lerp(.62,.10,clamp(sp/42,0,1)**.6);this.st+=clamp(this.dir*dm-this.st,-3.2*h,3.2*h)*1;
+    const ar=this.ar;const cl=ar?0:classe(this.x,this.z);let mu=(cl==0||cl==3&&0?.72:1.06)*(this.molhado?.8:1)*(P.m>5000?.8:1)*(fa||mt?1.28:1);const N=mu*G0/2;
     let af=0;if(!ar){ // tração
-      const g=this.gas;if(g>0)af=vf<-.5?9*g:P.f*g*clamp(1.12-(sp/P.vm)**1.6,0,1)*(sp<3?1:clamp(18/sp,.36,1)*1);else if(g<0)af=vf>.6?-9.5*-g:-5.2*-g*clamp(1-sp/11,0,1);
+      const g=this.gas;if(g>0)af=vf<-.5?9*g:P.f*g*clamp(1.12-(sp/P.vm)**1.6,0,1)*(sp<3?1:clamp(18/sp,.36,1)*1);else if(g<0)af=vf>.6?-(fa?11.5:9.5)*-g:-5.2*-g*clamp(1-sp/11,0,1);
       if(this.trav)af-=Math.sign(vf)*Math.min(9.5*this.trav,sp/h);af-=vf*.035+Math.sign(vf)*Math.min(.16,sp/h)+vf*sp*.0011;if(cl==0)af-=vf*.10;if(!g&&!this.trav)af-=vf*.10}
-    const eps=Math.max(sp,1.8),alf=Math.atan2(vl+this.w*this.a,eps)-this.st*(vf<-.3?-1:1)*clamp(sp/1.2,0,1),alr=Math.atan2(vl-this.w*this.b,eps);let Fr=N,Ff=N;if(this.mao){Fr*=.42;if(!ar)af-=Math.sign(vf)*Math.min(5,sp/h)}
+    const eps=Math.max(sp,1.8),alf=Math.atan2(vl+this.w*this.a,eps)-this.st*(vf<-.3?-1:1)*clamp(sp/1.2,0,1),alr=Math.atan2(vl-this.w*this.b,eps);let Fr=N,Ff=N;if(this.mao){Fr*=fa?.58:.42;if(!ar)af-=Math.sign(vf)*Math.min(5,sp/h)}
     const tan=clamp(Math.abs(af)/(mu*G0),0,.92);Fr*=Math.sqrt(1-tan*tan*(af>0?.55:.35));const yf=ar?0:-Ff*Math.tanh(alf*8.5),yr=ar?0:-Fr*Math.tanh(alr*10.5);
     this.desl=ar?0:clamp((Math.abs(alr)-.12)*3.2,0,1)*clamp(sp/5,0,1)+(this.mao&&sp>4?.5:0)+(this.trav>.85&&sp>9?.25:0);
     if(sp<2.2&&!ar){const k=1-sp/2.2;const wt=vf*Math.tan(this.st)/(this.a+this.b);this.w=lerp(this.w,wt,clamp(h*18*k,0,1));vl*=1-clamp(h*14*k,0,1)}
-    vf+=(af+vl*this.w)*h;vl+=(yf+yr-vf*this.w)*h;this.w+=((this.a*yf-this.b*yr)/(.105*this.L*this.L))*h;this.w*=1-.5*h;
+    vf+=(af+vl*this.w)*h;vl+=(yf+yr-vf*this.w)*h;this.w+=((this.a*yf-this.b*yr)/(.105*this.L*this.L))*h;this.w*=1-.5*h;if((fa||mt)&&!ar&&sp>1.2){const wt=vf*Math.tan(this.st)/wb,k=this.mao?1.2:mt?9:5.5;this.w+=(wt-this.w)*Math.min(1,k*h);if(!this.mao)vl*=1-Math.min(1,(mt?6:2.6)*h)}
     this.ax=af;this.ay=yf+yr;
-    if(!ar){vf-=G0*this.gz*h;vl-=G0*this.gx*h*(sp<.6?0:.6);if(sp<.25&&!this.gas)vf*=.7}
+    if(!ar){vf-=G0*this.gz*h;vl-=G0*this.gx*h*(sp<.6||fa||mt?0:.6);if(sp<.25&&!this.gas)vf*=.7}
     this.vx=vf*s+vl*c;this.vz=vf*c-vl*s;this.x+=this.vx*h;this.z+=this.vz*h;this.yaw+=this.w*h;
     // chão
     const d=this.d,W=d.tw,q=(fx,fz)=>alturaEm(this.x+c*fx+s*fz,this.z-s*fx+c*fz,this.y+.5);const h0=q(W,d.wf),h1=q(-W,d.wf),h2=q(W,d.wb),h3=q(-W,d.wb),hm=(h0+h1+h2+h3)/4;const pi=Math.atan2((h2+h3-h0-h1)/2,this.a+this.b),ro=Math.atan2((h0+h2-h1-h3)/2,2*W);
@@ -32,12 +32,12 @@ export class Carro{constructor(t,x,z,yaw,cor,o={}){Object.assign(this,{t,x,z,yaw
     // paredes
     const lx=this.lx??this.x,lz=this.lz??this.z;if(Math.abs(lx-this.x)+Math.abs(lz-this.z)<4)paredes(this.x,this.z,.3,this.y,(nx,nz,pen)=>{if(pen<=.3)return;this.x=lx;this.z=lz;const n=this.vx*nx+this.vz*nz;if(n<0){this.vx-=1.2*nx*n;this.vz-=1.2*nz*n}},lx,lz);
     const X_=this.x,Z_=this.z;
-    for(const o of this.circ){const cx=this.x+Math.sin(this.yaw)*o,cz=this.z+Math.cos(this.yaw)*o;paredes(cx,cz,this.r,this.y,(nx,nz,pen)=>{this.x+=nx*pen;this.z+=nz*pen;const rx=cx-this.x,rz=cz-this.z,vxp=this.vx+this.w*rz,vzp=this.vz-this.w*rx,vn=vxp*nx+vzp*nz;if(vn<0){const rn=rz*nx-rx*nz,I=.105*this.L*this.L,j=-(1.22*vn)/(1+rn*rn/I);this.vx+=nx*j;this.vz+=nz*j;this.w+=rn*j/I;const tx=-nz,tz=nx,v0=vxp*tx+vzp*tz,vt=clamp(v0*.12,vn*.4,-vn*.4);this.vx-=tx*vt;this.vz-=tz*vt;if(-vn>2.2)this.bateu=Math.max(this.bateu||0,-vn)}},X_,Z_)}
+    for(const o of this.circ){const cx=this.x+Math.sin(this.yaw)*o,cz=this.z+Math.cos(this.yaw)*o;paredes(cx,cz,this.r,this.y,(nx,nz,pen)=>{this.x+=nx*pen;this.z+=nz*pen;const rx=cx-this.x,rz=cz-this.z,vxp=this.vx+this.w*rz,vzp=this.vz-this.w*rx,vn=vxp*nx+vzp*nz;if(vn<0){const rn=rz*nx-rx*nz,I=.105*this.L*this.L,j=-(1.22*vn)/(1+rn*rn/I);this.vx+=nx*j;this.vz+=nz*j;this.w+=rn*j/I*(fa?.4:1);if(fa)this.w=clamp(this.w,-1.8,1.8);const tx=-nz,tz=nx,v0=vxp*tx+vzp*tz,at=fa?.12:.4,vt=clamp(v0*.12,vn*at,-vn*at);this.vx-=tx*vt;this.vz-=tz*vt;if(-vn>2.2)this.bateu=Math.max(this.bateu||0,-vn)}},X_,Z_)}
     this.lx=this.x;this.lz=this.z;
     const X0=-1250,X1=1250,Z0=-1045,Z1=955;if(this.x<X0||this.x>X1||this.z<Z0||this.z>Z1){this.x=clamp(this.x,X0,X1);this.z=clamp(this.z,Z0,Z1);this.vx*=.5;this.vz*=.5;this.limite=1}}
-  vis(dt){const tp=clamp(-(this.ax||0)*.0052,-.05,.06),tr=clamp((this.ay||0)*.0058,-.07,.07);this.pv=(this.pv||0)+((tp-this.py)*150-(this.pv||0)*13)*dt;this.py+=this.pv*dt;this.rv=(this.rv||0)+((tr-this.pr)*150-(this.rv||0)*13)*dt;this.pr+=this.rv*dt;
+  vis(dt){const tp=clamp(-(this.ax||0)*.0052,-.05,.06),mt=this.p.moto,lat=(this.v||0)*(this.w||0)/G0;this.incl=(this.incl||0)+((mt?clamp(-Math.atan(lat)*1.05,-.8,.8)+(!this.facil&&!this.tr&&!this.ia&&this.vel<.3?.16:0):0)-(this.incl||0))*clamp(dt*8,0,1);const tr=mt?0:clamp((this.ay||0)*.0058,-.07,.07);this.pv=(this.pv||0)+((tp-this.py)*150-(this.pv||0)*13)*dt;this.py+=this.pv*dt;this.rv=(this.rv||0)+((tr-this.pr)*150-(this.rv||0)*13)*dt;this.pr+=this.rv*dt;
     const vf=Math.abs(this.v),mu=[0,9,17,27,39,60];let m=1;while(m<5&&vf>mu[m])m++;if(m!==this.mud){this.mud=m}const al=clamp((vf-mu[m-1]*.72)/(mu[m]-mu[m-1]*.72),0,1);this.rpm+=(Math.max(.12+al*.88,this.ar||this.mao?Math.abs(this.gas)*.9:0)-this.rpm)*clamp(dt*7,0,1)}
-  mat(){E.set(this.pitch+this.py,this.yaw,this.roll+this.pr,'YXZ');Q.setFromEuler(E);this.M.compose(V.set(this.x,this.y,this.z),Q,UM);const w=this.d.tw;for(let k=0;k<4;k++)this.sus[k]=clamp((k<2?1:-1)*this.py*1.35-(k%2?-1:1)*this.pr*w,-.09,.09)}
+  mat(){E.set(this.pitch+this.py,this.yaw,(this.p.moto?0:this.roll)+this.pr+(this.incl||0),'YXZ');Q.setFromEuler(E);this.M.compose(V.set(this.x,this.y,this.z),Q,UM);const w=this.d.tw;for(let k=0;k<4;k++)this.sus[k]=clamp((k<2?1:-1)*this.py*1.35-(k%2?-1:1)*this.pr*w,-.09,.09)}
 }
 const E=new T.Euler,Q=new T.Quaternion,V=new T.Vector3,UM=new T.Vector3(1,1,1);
 export function choque(a,b,cb){ // a,b: x,z,yaw,vx,vz,w,circ,r,p.m ; b pode ser fixo

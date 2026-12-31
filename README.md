@@ -22,11 +22,13 @@ Depois abre http://localhost:8000. Não funciona ao abrir o `index.html` diretam
 
 ## O que é real e o que é aproximado
 
-O traçado e o nome das ruas, o contorno dos edifícios, a linha de comboio, as passadeiras, as paragens e o relevo vêm de dados públicos. A altura é estimada em 3737 dos 4231 edifícios. Fachadas, cores, candeeiros, carros estacionados, número de vias, setas e parte das árvores são gerados ou aproximados. A história, as personagens e as marcas dos carros são inventadas.
+O traçado e o nome das ruas, o contorno dos edifícios, a linha de comboio, as passadeiras, as paragens e o relevo vêm de dados públicos. Dos 2146 prédios, 1888 têm o número de pisos da base de moradas do INE, 50 seguem o prédio encostado e 208 são estimados. Nas moradias, 274 de 1432 têm pisos do INE e as outras são estimadas. Os números de porta vêm da mesma base, mas o sítio exato da porta na fachada é aproximado. Só há comércio onde o OpenStreetMap ou o Overture o registam (283 lojas), e o registo pode estar desatualizado. Fachadas, varandas, cores, candeeiros, carros estacionados, número de vias, setas e parte das árvores são gerados ou aproximados. A história, as personagens, as caras, os gangues e as marcas dos carros e das motas são inventados.
 
 ## Créditos e licenças
 
 - Mapa: © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright), via [Overture Maps](https://overturemaps.org) (versão 2026-12-16.0). Os dados derivados em `jogo/data/` (`grafo`, `edificios`, `objetos`, `longe`, `terreno`) e `jogo/tex/mapa.png` estão disponíveis sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-- Lojas: Overture Places (CDLA-Permissive 2.0).
+- Lojas: OpenStreetMap (ODbL, `ferramentas/osm_lojas.txt`) e Overture Places (CDLA-Permissive 2.0).
+- Moradas e pisos: Instituto Nacional de Estatística, via [OpenAddresses](https://openaddresses.io), licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), dados adaptados.
+- Referência visual: fotografias do Mapillary e do Wikimedia Commons. Nenhuma é usada como textura.
 - Relevo: Terrain Tiles (Mapzen, AWS Open Data).
 - Motor: [three.js](https://threejs.org) 0.186.1, licença MIT (`jogo/lib/LICENSE-three.txt`).

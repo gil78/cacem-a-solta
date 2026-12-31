@@ -91,9 +91,9 @@ function marcas(scene,g,O){
     else if(c=='link'){add(0,L,.14,-e.hw+.35);add(0,L,.14,e.hw-.35)}
     else if(c!='service'&&c!='living_street'&&!e.r){
       if(dupla(e)){ // duas vias no mesmo sentido
-        const f=gr[e.b]>2&&b-a>24?b-11:b;trac(a+.5,f,3,6.5,.13,0);if(f<b)add(f,b,.13,0);
+        const f=gr[e.b]>2&&b-a>24?b-11:b;const dv=e.dv||0;trac(a+.5,f,3,6.5,.13,dv);if(f<b)add(f,b,.13,dv);
         let run=[];const fecha=()=>{if(run.length>1)fita(ch(run[0][0],run[0][2]),run,.13,.022);run=[]};for(let s=a;;s+=1.5){const S=Math.min(s,b);if(Zs.some(z=>Math.abs(z-S)<2.1)){fecha();if(s>=b)break;continue}const [x,z,dx,dz]=em(e,S),D=oposta(g,e,x,z,dx,dz);if(D){const o=D/2-.15,X=x+dz*o,Z=z-dx*o;run.push([X,H(X,Z),Z])}else{fecha()}if(s>=b)break}fecha();
-        for(const z of Zs)if(z>4)add(z-3.3,z-2.85,6.6,.1);if(L>34&&gr[e.b]>2)for(const o of[-1.75,1.75])seta(e,L-15,1,o);if(L>90)for(const o of[-1.75,1.75])seta(e,L*.45,1,o)}
+        for(const z of Zs)if(z>4)add(z-3.3,z-2.85,6.6-dv,.1+dv*.6);const vs=dv?[-3.2,1.27]:[-1.75,1.75];if(L>34&&gr[e.b]>2)for(const o of vs)seta(e,L-15,1,o);if(L>90)for(const o of vs)seta(e,L*.45,1,o)}
       else if(!e.o&&meia>=2.35){ // dois sentidos: eixo
         const f0=prin&&gr[e.a]>2&&b-a>26?a+9:a,f1=prin&&gr[e.b]>2&&b-a>26?b-9:b;if(f0>a)add(a,f0,.13,0);if(f1<b)add(f1,b,.13,0);prin?trac(f0+(f0>a?1.5:0),f1,3,6,.13,0):trac(a+.5,b,2,5,.11,0);
         if(prin&&L>40){if(gr[e.b]>2)seta(e,L-15,1,meia*.5);if(gr[e.a]>2)seta(e,15,-1,meia*.5)}}

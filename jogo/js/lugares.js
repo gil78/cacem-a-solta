@@ -16,6 +16,10 @@ const canteiros=[J.r(4,36,2,8.6),J.r(52,79,2,8.6),J.r(89,104,2,8),J.r(4,29,14.5,
 let refs=[];
 export function preparar(O,g){
   const lim=(x,z)=>dentro(x,z,LIMPA);
+  // ninguém estaciona do lado do separador nas ruas de duas vias no mesmo sentido; na Avenida dos Bons Amigos as faixas ficam livres
+  const iA=g.names.indexOf(AV),vias=g.edges.filter(e=>e.n==iA||dupla(e));
+  O.pcars=O.pcars.filter(c=>{let D=1e9,lado=0,m=null;for(const e of vias)for(let i=1;i<e.p.length;i++){const a=e.p[i-1],b=e.p[i],ux=b[0]-a[0],uz=b[2]-a[2],l=ux*ux+uz*uz;if(l<.1||Math.abs(a[0]-c[0])>90||Math.abs(a[2]-c[1])>90)continue;const t=Math.max(0,Math.min(1,((c[0]-a[0])*ux+(c[1]-a[2])*uz)/l)),dx=c[0]-a[0]-ux*t,dz=c[1]-a[2]-uz*t,d=Math.hypot(dx,dz);if(d<D){D=d;m=e;lado=dz*ux-dx*uz}}return!(m&&D<m.hw+.3&&(m.n==iA||lado<0))});
+  for(const e of vias)if(dupla(e)&&e.pk==2){e.pk=1;e.dv=-1.05}
   O.pcars=O.pcars.filter(c=>!lim(c[0],c[1]));O.trees=O.trees.filter(t=>!lim(t[0],t[1])&&!(dentro(t[0],t[1],PARQUE)&&dentro(t[0],t[1],PISO)));O.lamps=O.lamps.filter(l=>!lim(l[0],l[1]));
   const r=rnd(1974),tinta=O.tinta=[];
   // baias: referencial, início, nº, fundo em o0..o1, largura

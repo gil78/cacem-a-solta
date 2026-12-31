@@ -1,4 +1,4 @@
-import * as T from 'three';import{gunzip,rnd,U,clamp}from'./util.js';
+import * as T from 'three';import{gunzip,rnd,U,clamp}from'./util.js';import{MOTAS,modelos}from'./motas.js';
 //          tinta     preto     cromado   farol     farolim   junta     matríc.   borracha  jante     disco     interior  vidro     pisca     grelha    espelho
 const COR=[[1,1,1],[.022,.022,.024],[.78,.79,.8],[.80,.84,.88],[.42,.012,.012],[.004,.004,.004],[.9,.9,.9],[.018,.018,.019],[.52,.53,.55],[.30,.30,.31],[.045,.045,.05],[.012,.016,.018],[.62,.25,.04],[.010,.010,.012],[.7,.75,.8]];
 const RM=[[.42,.35],[.62,0],[.12,1],[.06,.55],[.10,.1],[.9,0],[.4,0],[.86,0],[.30,.9],[.35,.95],[.85,0],[.03,.0],[.15,.1],[.45,.2],[.02,1]];
@@ -27,7 +27,7 @@ material.clearcoat*=pint+(mi==3||mi==4||mi==12?1.:0.);
 #endif`)};
   m.customProgramCacheKey=()=>'car'+vidro+simples;return m}
 const M_={};
-export const TIPOS={hatch:{m:1150,f:7.2,vm:48,n:'Pardal',g:.9},carrinha:{m:1450,f:7,vm:52,n:'Andorinha SW'},berlina:{m:1480,f:8.2,vm:58,n:'Açor'},suv:{m:1650,f:7.2,vm:50,n:'Lince'},furgao:{m:1900,f:5.6,vm:42,n:'Formiga'},coupe:{m:1350,f:12,vm:74,n:'Relâmpago'},autocarro:{m:11000,f:3.4,vm:25,n:'Autocarro'}};
+export const TIPOS={hatch:{m:1150,f:7.2,vm:48,n:'Pardal',g:.9},carrinha:{m:1450,f:7,vm:52,n:'Andorinha SW'},berlina:{m:1480,f:8.2,vm:58,n:'Açor'},suv:{m:1650,f:7.2,vm:50,n:'Lince'},furgao:{m:1900,f:5.6,vm:42,n:'Formiga'},coupe:{m:1350,f:12,vm:74,n:'Relâmpago'},autocarro:{m:11000,f:3.4,vm:25,n:'Autocarro'},mota:{m:250,f:9.5,vm:50,n:'Faísca',moto:1},scooter:{m:170,f:5.4,vm:27,n:'Abelhinha',moto:1}};
 const HI=16,LO=130;
 export async function carregar(scene,D){
   const G={};M_.t=mat(false,false);M_.v=mat(true,false);M_.s=mat(false,true);M_.w=mat(false,true);
@@ -38,6 +38,7 @@ export async function carregar(scene,D){
   for(const k in D){const d=D[k],[h,l,wh,wl]=await Promise.all([mk(d.hi),mk(d.lo),mk(d.wh),mk(d.wl)]);
     h.addGroup(0,h.userData.o,0);h.addGroup(h.userData.o,h.index.count-h.userData.o,1);
     G[k]={...d,alt:d.h,h:pool(h,[M_.t,M_.v],HI,true),l:pool(l,M_.s,k=='autocarro'?30:LO,true),ll:pool(l.clone(),M_.s,k=='autocarro'?10:500,false),wh:pool(wh,M_.w,HI*4,true),wl:pool(wl,M_.w,(k=='autocarro'?30:LO)*4,false)}}
+  for(const k in MOTAS){const d=modelos(k),h=d.hi;h.addGroup(0,h.userData.o,0);h.addGroup(h.userData.o,h.index.count-h.userData.o,1);G[k]={...d,moto:1,alt:d.h,h:pool(h,[M_.t,M_.v],HI,true),l:pool(d.lo,M_.s,50,true),ll:pool(d.ll,M_.s,120,false),wh:pool(d.wh,M_.w,HI*2,true),wl:pool(d.wl,M_.w,100,false)}}
   // matrículas originais (formato português AA 00 AA)
   const cv=document.createElement('canvas');cv.width=1024;cv.height=1024;const x=cv.getContext('2d'),r=rnd(4),L='ABCDEFGHIJLMNOPQRSTUVXZ';
   for(let i=0;i<64;i++){const u=i%4*256,v=(i>>2)*64;x.fillStyle='#f4f4f0';x.fillRect(u,v,256,64);x.fillStyle='#1c3f9a';x.fillRect(u,v,26,64);x.fillStyle='#fff';x.font='bold 18px Arial';x.fillText('P',u+6,v+54);x.fillStyle='#111';x.font='bold 46px Arial Narrow, Arial';x.textAlign='center';const c=()=>L[r()*L.length|0],n=()=>r()*10|0;x.fillText(c()+c()+' '+n()+n()+' '+c()+c(),u+142,v+49,216);x.textAlign='left'}
@@ -49,9 +50,9 @@ export async function carregar(scene,D){
   return{G,begin(){for(const g of all)g.h.count=g.l.count=g.ll.count=g.wh.count=g.wl.count=0;pl.count=0},
     // car: {t,M:Matrix4,cor:[r,g,b],id,luz(bitmask),st,ro} 
     put(c,niv){const g=G[c.t],rodas=niv>0;let b=niv>1&&g.h.count<HI?g.h:niv>0&&g.l.count<g.l.instanceMatrix.count?g.l:g.ll,h=b===g.h;if(b.count>=b.instanceMatrix.count)return;const i=b.count++;b.setMatrixAt(i,c.M);b.userData.iC.setXYZW(i,c.cor[0],c.cor[1],c.cor[2],(c.luz||0));
-      if(rodas&&b!==g.ll){const wb=h?g.wh:g.wl;for(let k=0;k<4;k++){const f=k<2,s=k%2?-1:1;e.set((c.ro||0)*(1),f?(c.st||0):0,0,'YXZ');q.setFromEuler(e);
-        const y=g.R+(c.sus?c.sus[k]:0);v.set(s*g.tw,y,f?g.wf:g.wb);if(s<0){pq.setFromAxisAngle(Y,Math.PI);e.set(-(c.ro||0),f?(c.st||0):0,0,'YXZ');q.setFromEuler(new T.Euler(0,f?(c.st||0):0,0)).multiply(pq).multiply(new T.Quaternion().setFromAxisAngle(X,-(c.ro||0)))}
+      if(rodas&&b!==g.ll){const wb=h?g.wh:g.wl;for(let k=0;k<4;k+=g.moto?2:1){const f=k<2,s=k%2?-1:1;e.set((c.ro||0)*(1),f?(c.st||0):0,0,'YXZ');q.setFromEuler(e);
+        const y=g.R+(c.sus&&!g.moto?c.sus[k]:0);v.set(s*g.tw,y,f?g.wf:g.wb);if(s<0){pq.setFromAxisAngle(Y,Math.PI);e.set(-(c.ro||0),f?(c.st||0):0,0,'YXZ');q.setFromEuler(new T.Euler(0,f?(c.st||0):0,0)).multiply(pq).multiply(new T.Quaternion().setFromAxisAngle(X,-(c.ro||0)))}
         w.compose(v,q,one);w.premultiply(c.M);const j=wb.count++;wb.setMatrixAt(j,w);wb.userData.iC.setXYZW(j,.5,.5,.5,0)}}
-      if(h&&pl.count<398){for(let k=0;k<2;k++){const f=k==0;v.set(0,f?g.pl[1]:g.pl[3],f?g.pl[0]+.002:g.pl[2]-.002);q.setFromAxisAngle(Y,f?0:Math.PI);w.compose(v,q,one).premultiply(c.M);const j=pl.count++;pl.setMatrixAt(j,w);ip.setX(j,(c.id||0)%64)}}},
+      if(h&&pl.count<398){for(let k=g.moto?1:0;k<2;k++){const f=k==0;v.set(0,f?g.pl[1]:g.pl[3],f?g.pl[0]+.002:g.pl[2]-.002);q.setFromAxisAngle(Y,f?0:Math.PI);w.compose(v,q,one).premultiply(c.M);const j=pl.count++;pl.setMatrixAt(j,w);ip.setX(j,(c.id||0)%64)}}},
     end(){for(const g of all)for(const b of[g.h,g.l,g.ll,g.wh,g.wl]){b.visible=b.count>0;if(b.count){b.instanceMatrix.clearUpdateRanges();b.instanceMatrix.addUpdateRange(0,b.count*16);b.instanceMatrix.needsUpdate=true;b.userData.iC.clearUpdateRanges();b.userData.iC.addUpdateRange(0,b.count*4);b.userData.iC.needsUpdate=true}}pl.instanceMatrix.needsUpdate=true;ip.needsUpdate=true}}}
 const Y=new T.Vector3(0,1,0),X=new T.Vector3(1,0,0);
