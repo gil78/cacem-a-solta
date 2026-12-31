@@ -4,6 +4,10 @@ Jogo 3D original de mundo aberto passado em Agualva-Cacém. Corre no browser (We
 
 ## Jogar
 
+No browser: https://gil78.github.io/cacem-a-solta/
+
+No teu computador:
+
 ```
 cd jogo
 python3 -m http.server 8000
