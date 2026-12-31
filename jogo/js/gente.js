@@ -1,0 +1,32 @@
+import * as T from 'three';import{gunzip}from'./util.js';
+const PELE=[[.80,.56,.43],[.72,.47,.34],[.52,.32,.21],[.30,.17,.11],[.17,.09,.06]],CAB=[[.018,.014,.012],[.05,.028,.016],[.14,.075,.035],[.42,.28,.12],[.45,.44,.43]];
+// iA: fase, amplitude, pose(0 andar 1 sentado 2 no chão), braços ; iB: camisola+tom de pele ; iC: calças+cabelo
+const ANIM=`
+attribute vec4 aX;attribute vec2 aW;attribute vec4 iA,iB,iC;
+mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0., 0.,c,s, 0.,-s,c);}
+void anima(inout vec3 p,inout vec3 n){float sd=aX.y>.5?1.:-1.,tp=floor(aX.z+.5),fa=iA.x,am=iA.y;float ph=fa+(sd>0.?0.:3.14159);float w1=aW.x,w2=aW.y;float run=smoothstep(.6,1.,am);
+ if(tp>.5&&tp<1.5){float q=-sin(ph)*(.55*min(am,1.)+.35*run),k=max(0.,sin(ph+1.75))*(.75*min(am,1.)+.75*run)+.04;if(iA.z>.5&&iA.z<1.5){q=-1.45;k=1.25;}
+  vec3 kn=vec3(p.x,.50,.01),hi=vec3(p.x,.93,0.);mat3 a=rx(k*w2);p=a*(p-kn)+kn;n=a*n;mat3 b=rx(q*w1);p=b*(p-hi)+hi;n=b*n;}
+ else if(tp>1.5){float q=sin(ph)*(.42*min(am,1.)+.5*run),k=-.12-.25*min(am,1.)-1.1*run;if(iA.z>.5&&iA.z<1.5){q=-.75;k=-.75;}if(iA.w>.5){q=-2.6;k=-.5+.3*sin(fa*3.);}
+  vec3 el=vec3(p.x,1.13,-.012),so=vec3(p.x,1.405,-.01);mat3 a=rx(k*w2);p=a*(p-el)+el;n=a*n;mat3 b=rx(q*w1);p=b*(p-so)+so;n=b*n;}
+ if(iA.z<.5){float l=.10*run;if(p.y>.9){p.z+=(p.y-.9)*l*1.6;}p.y+=abs(sin(fa))*.035*min(am,1.)-.02*am;if(am<.05){float r=sin(fa*.35)*.004;p.z+=step(1.,p.y)*r;}}
+}`;
+const BASE={};
+// figura parada (para estátuas): a = {q,k: perna; bq,bk: braço; q2,k2: perna esq.; cab: inclinação}
+export function figura(k,a){const[P,N,X,W,I]=BASE[k],n=P.count,p=new Float32Array(n*3),m=new Float32Array(n*3);const rx=(v,c,s)=>[v[0],c*v[1]-s*v[2],s*v[1]+c*v[2]];
+  for(let i=0;i<n;i++){let v=[P.getX(i),P.getY(i),P.getZ(i)],w=[N.getX(i),N.getY(i),N.getZ(i)];const tp=Math.round(X[i*4+2]),d=X[i*4+1]>.5,w1=W[i*2],w2=W[i*2+1];const g=(ang,y,z)=>{const c=Math.cos(ang),s=Math.sin(ang);v=rx([v[0],v[1]-y,v[2]-z],c,s);v[1]+=y;v[2]+=z;w=rx(w,c,s)};
+    if(tp==1){g((d?a.k:a.k2??a.k)*w2,.5,.01);g((d?a.q:a.q2??a.q)*w1,.93,0)}else if(tp==2){g((d?a.bk:a.bk2??a.bk)*w2,1.13,-.012);g((d?a.bq:a.bq2??a.bq)*w1,1.405,-.01)}else if(a.cab&&v[1]>1.45)g(a.cab*Math.min(1,(v[1]-1.45)/.1),1.45,0);
+    p.set(v,i*3);m.set(w,i*3)}
+  const o=new T.BufferGeometry;o.setAttribute('position',new T.BufferAttribute(p,3));o.setAttribute('normal',new T.BufferAttribute(m,3));o.setIndex(I);return o}
+export async function carregarGente(scene,D){
+  const G={},mkm=()=>{const m=new T.MeshStandardMaterial({roughness:.8});m.onBeforeCompile=s=>{s.uniforms.uP={value:PELE.map(c=>new T.Vector3(...c))};s.uniforms.uH={value:CAB.map(c=>new T.Vector3(...c))};
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vO;varying vec4 vB,vC;varying vec3 vP;'+ANIM).replace('#include <beginnormal_vertex>','vec3 pA=position,nA=normal;anima(pA,nA);{float q=floor(aX.x+.5);vO=vec4(q==0.,q==1.,q==2.,q==3.);}vB=iB;vC=iC;vP=position;vec3 objectNormal=nA;').replace('#include <begin_vertex>','vec3 transformed=pA;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vO;varying vec4 vB,vC;varying vec3 vP;uniform vec3 uP[5],uH[5];').replace('#include <color_fragment>',`{float ca=1.-dot(vO,vec4(1.)),mx=max(ca,max(max(vO.x,vO.y),max(vO.z,vO.w)));int m=mx==ca?4:mx==vO.x?0:mx==vO.y?1:mx==vO.z?2:3;vec3 c=uP[int(vB.a+.5)];if(m==1){c=vB.rgb;c*=.93+.07*sin(vP.y*900.);if(abs(vP.x)<.004&&vP.z>0.&&fract(vC.a*.5)>.4)c*=.6;}else if(m==2){c=vC.rgb*(.92+.08*sin((vP.x+vP.y)*700.));}else if(m==3)c=vec3(.04,.035,.032);else if(m==4)c=uH[int(vC.a+.5)]*(.8+.4*sin(vP.x*420.+vP.z*300.)*.5);else if(m==0&&vP.y>1.56&&vP.z>.05){vec3 pe=c;float x=abs(vP.x);vec2 e=vec2(x-.031,vP.y-1.664);float ol=length(e/vec2(.0128,.0058)),d=length(e);vec3 o=d<.0024?vec3(.01):d<.0050?vec3(.075,.045,.025):vec3(.50,.45,.42);c=mix(o,pe*.55,smoothstep(.85,1.,ol));c=mix(c,pe,smoothstep(1.,1.25,ol));c*=1.-.18*smoothstep(.02,.008,abs(e.y+.001))*smoothstep(.026,.012,abs(e.x));
+float br=smoothstep(.0042,.0022,abs(vP.y-1.6850-.09*(x-.030)+3.*(x-.033)*(x-.033)))*smoothstep(.019,.014,abs(x-.033));c=mix(c,uH[int(vC.a+.5)]*.7,br*.8);float bo=smoothstep(1.,.7,length(vec2(vP.x/.021,(vP.y-1.607)/.0062)));c=mix(c,pe*vec3(.74,.46,.44),bo*.85);c*=1.-.35*smoothstep(.0016,.0006,abs(vP.y-1.607))*step(abs(vP.x),.018);}diffuseColor.rgb=c;}`)};m.customProgramCacheKey=()=>'gente';return m};
+  const dep=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});dep.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+ANIM).replace('#include <begin_vertex>','vec3 transformed=position,nA=vec3(0.,1.,0.);anima(transformed,nA);')};
+  const mat=mkm(),N=64;
+  for(const k of['h','m']){const d=D[k],[p,n,i,a]=await Promise.all([d.p,d.n,d.i,d.a].map(gunzip));const P=new Int16Array(p.buffer),q=new Float32Array(P.length);for(let j=0;j<q.length;j++)q[j]=P[j]/5000;const g=new T.BufferGeometry,c=q.length/3;g.setAttribute('position',new T.BufferAttribute(q,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(n.buffer),3,true));const X=new Float32Array(c*4),W=new Float32Array(c*2);for(let j=0;j<c;j++){X[j*4]=a[j*8];X[j*4+1]=a[j*8+1]/255;X[j*4+2]=a[j*8+2];W[j*2]=a[j*8+3]/255;W[j*2+1]=a[j*8+4]/255}
+    g.setAttribute('aX',new T.BufferAttribute(X,4));g.setAttribute('aW',new T.BufferAttribute(W,2));g.setIndex(new T.BufferAttribute(new Uint16Array(i.buffer),1));BASE[k]=[g.attributes.position,g.attributes.normal,X,W,g.index];for(const u of['iA','iB','iC']){const b=new T.InstancedBufferAttribute(new Float32Array(N*4),4);b.setUsage(T.DynamicDrawUsage);g.setAttribute(u,b)}
+    const m=new T.InstancedMesh(g,mat,N);m.count=0;m.castShadow=m.receiveShadow=true;m.customDepthMaterial=dep;m.frustumCulled=false;scene.add(m);G[k]=m}
+  return{begin(){G.h.count=G.m.count=0},put(p){const m=G[p.g||'h'];if(m.count>=N)return;const i=m.count++,g=m.geometry.attributes;m.setMatrixAt(i,p.M);g.iA.setXYZW(i,p.fase||0,p.amp||0,p.pose||0,p.maos||0);g.iB.setXYZW(i,...p.cam,p.pele||0);g.iC.setXYZW(i,...p.cal,p.cab||0)},end(){for(const m of[G.h,G.m]){m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;for(const u of['iA','iB','iC'])m.geometry.attributes[u].needsUpdate=true}}}}
+export const ROUPA=[[.55,.07,.07],[.06,.12,.30],[.75,.74,.70],[.03,.03,.035],[.12,.28,.16],[.60,.42,.10],[.32,.33,.35],[.45,.20,.32],[.10,.35,.42],[.70,.55,.42]],CALCA=[[.05,.075,.14],[.03,.03,.035],[.28,.23,.16],[.09,.12,.19],[.16,.16,.17]];
