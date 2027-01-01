@@ -1,5 +1,5 @@
 // Edifícios, lojas, sítios conhecidos, estação
-import * as T from 'three';import{tex,img,pixels,U,Builder,rnd,clamp}from'./util.js';import*as Lj from'./lojas.js';import{H,classe,cil,X0,Z0,X1,Z1,fita,reamostra,comp,troço}from'./chao.js';
+import * as T from 'three';import{tex,img,pixels,U,Builder,rnd,clamp}from'./util.js';import*as Lj from'./lojas.js';import{H,classe,novoPiso,cil,X0,Z0,X1,Z1,fita,reamostra,comp,troço}from'./chao.js';
 let MF,MT;
 export async function materiais(){
   const[a,m,n]=await Promise.all(['fac_a.jpg','fac_m.png','fac_n.jpg'].map(img));const pa=pixels(a),pm=pixels(m),pn=pixels(n),S=512,N=25,W=2560;
@@ -53,11 +53,25 @@ function telhado(B,p,y,rng,cor,inc=.42,bei=.35){ // duas/quatro águas sobre o r
   const g=(q,h)=>[q[0],q[1],h];tri([g(a,yb),g(b,yb),g(f,yt),g(e,yt)]);tri([g(c,yb),g(d,yb),g(e,yt),g(f,yt)]);
   if(hip){tri([g(b,yb),g(c,yb),g(f,yt)]);tri([g(d,yb),g(a,yb),g(e,yt)])}
   return{hip,a,b,c,d,e,f,yb,yt}}
+// ---------- entradas
+const gB=new Map;const dentroP=(p,x,z)=>{let d=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>z!=p[j][1]>z&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])d=!d;return d};
+function gradeB(D){for(const b of D){let a=1e9,c=-1e9,e=1e9,f=-1e9;for(const q of b.p){a=Math.min(a,q[0]);c=Math.max(c,q[0]);e=Math.min(e,q[1]);f=Math.max(f,q[1])}for(let i=Math.floor(a/20);i<=Math.floor(c/20);i++)for(let j=Math.floor(e/20);j<=Math.floor(f/20);j++){const k=i*4096+j;gB.has(k)||gB.set(k,[]);gB.get(k).push(b)}}}
+const tapado=(x,z)=>(gB.get(Math.floor(x/20)*4096+Math.floor(z/20))||[]).some(o=>o.t!='cob'&&dentroP(o.p,x,z));
+function escolheEntrada(b,Ls,base){if(['anexo','cob'].includes(b.t)||['pred','casa'].includes(b.t)&&(b.nr||[]).length)return null;const p=b.p,n=p.length,mn=Math.min(1.5,Math.max(...Ls)*.9);let m=null,V=-1e9;for(let i=0;i<n;i++){const l=Ls[i];if(l<mn)continue;const a=p[i],c=p[(i+1)%n],ux=(c[0]-a[0])/l,uz=(c[1]-a[1])/l,nx=uz,nz=-ux,nb=Math.max(1,Math.round(l/3.2)),bw=l/nb;for(let k=0;k<nb;k++){const x=a[0]+ux*(k+.5)*bw,z=a[1]+uz*(k+.5)*bw;let v=Math.min(bw,3)*1.2-Math.abs(k-(nb-1)/2)*.12-Math.abs(H(x+nx,z+nz)-base)*1.6+Math.min(l,20)*.05;if((b.lj||[]).some(q=>q[0]==i&&q[1]==k))v-=40;if(tapado(x+nx*.5,z+nz*.5))v-=100;else if(tapado(x+nx*1.8,z+nz*1.8))v-=12;let r=0;for(const d of[1.5,3,5,8,12]){const C=classe(x+nx*d,z+nz*d);if(C){r=C==2?8-d*.3:C==1?(d<2.5?-2:5-d*.25):5-d*.3;break}}v+=r;if(v>V){V=v;m={i,k,v}}}}return m}
+// porta ao nível do chão que tem à frente, com soleira, degraus, pala e número
+function entrada(F,NUM,b,q,w,nx,nz,ux,uz,bw,base,lay,num,S,wc,top){const mx=(q[0]+w[0])/2,mz=(q[1]+w[1])/2;let g=-1e9;for(const d of[.35,.9])for(const u of[-.8,0,.8])g=Math.max(g,H(mx+nx*d+ux*u,mz+nz*d+uz*u)+(classe(mx+nx*d+ux*u,mz+nz*d+uz*u)==2?.13:0));let yd=g+.03,nd=0;
+  if(base>yd&&base-yd<=.62){nd=Math.ceil((base-yd)/.17);yd=base}const rua=H(mx+nx*1.5,mz+nz*1.5)+(classe(mx+nx*1.5,mz+nz*1.5)==2?.13:0);if(!nd&&yd-rua>.2)nd=Math.min(4,Math.ceil((yd-rua)/.17));
+  const at=Math.min(3,Math.max(2.3,top-.05-yd)),o=.055,lg=Math.min(bw,3.2),A=[mx-ux*lg/2+nx*o,mz-uz*lg/2+nz*o],C=[mx+ux*lg/2+nx*o,mz+uz*lg/2+nz*o],ry=-Math.atan2(uz,ux);
+  qv(F,A[0],A[1],C[0],C[1],yd,yd+at,nx,nz,0,0,1,at/3,lay,S,lay==18?wc:[1,1,1]);
+  for(const e of[-1,1])caixa(F,mx+ux*e*(lg/2-.05)+nx*.05,yd-.3,mz+uz*e*(lg/2-.05)+nz*.05,.12,at+.32,.14,ry,wc.map(v=>v*.8),0,S);caixa(F,mx+nx*.05,yd+at-.06,mz+nz*.05,lg,.12,.16,ry,wc.map(v=>v*.8),0,S);
+  const la=Math.min(lg,lay==15?lg:1.9),cp=[.60,.58,.54];if(lay!=15||nd){const p0=nd?.85:.42;caixa(F,mx+nx*p0/2,yd-1.4,mz+nz*p0/2,la,1.4,p0,ry,cp,0,S);novoPiso([mx+nx*p0,mz+nz*p0],ux,uz,nx,nz,la/2,p0-.03,yd);for(let i=1;i<nd;i++){const y=yd-i*(yd-Math.min(rua,g))/nd,f=p0+(i-.5)*.32;caixa(F,mx+nx*f,y-1.2,mz+nz*f,la,1.2,.34,ry,cp.map(v=>v*(i%2?.93:1)),0,S);novoPiso([mx+nx*(f+.16),mz+nz*(f+.16)],ux,uz,nx,nz,la/2,.26,y)}}
+  if(lay==14)caixa(F,mx+nx*.55,yd+2.72,mz+nz*.55,Math.min(lg*.9,2.6),.12,1.1,ry,[.80,.78,.73],0,S);
+  if(num)NUM.push([mx+nx*.13+ux*lg*.36,mz+nz*.13+uz*lg*.36,yd+1.95,nx,nz,num]);if(lay!=15)POR.push([mx+nx*.05,mz+nz*.05,yd,nx,nz]);b.nent=(b.nent||0)+1}
 export function construir(scene,D,O,graf){
   const BL=new Map,bl=(x,z)=>{const k=((x-X0)/250|0)+100*((z-Z0)/250|0);let b=BL.get(k);if(!b)BL.set(k,b={f:new Builder(E),t:new Builder(E),s:new Builder({uv:2})});return b};
   const SIG=[],NUM=[],LOJ=[];const marcos={};
   const gav=graf.edges.filter(e=>graf.names[e.n]=='Avenida dos Bons Amigos').flatMap(e=>e.p),naAv=p=>gav.some(q=>p.some(a=>(a[0]-q[0])**2+(a[1]-q[2])**2<324));const AVP=['#e9dcb8','#e3bd87','#dccfae','#f0ece0','#d8c39c','#e8d5a6'].map(hex),AVF=['#7d989b','#8fa5a3','#b98a5e','#efe9da','#6f8a92'].map(hex);
-  for(const b of D){const p=b.p,n=p.length;let cx=0,cz=0,hmin=1e9,hmax=-1e9,hs=0;for(const q of p){cx+=q[0]/n;cz+=q[1]/n;const h=H(q[0],q[1]);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h);hs+=h/n}
+  gradeB(D);for(const b of D){const p=b.p,n=p.length;let cx=0,cz=0,hmin=1e9,hmax=-1e9,hs=0;for(const q of p){cx+=q[0]/n;cz+=q[1]/n;const h=H(q[0],q[1]);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h);hs+=h/n}
     const r=rnd(Math.round(cx*7)*31+Math.round(cz*7)),rg=rnd(b.s*977+5),S=b.s%97+r()*50|0,C=bl(cx,cz),F=C.f;const base=hmax-hmin>2.6?hs+.1:Math.max(hs,hmax-.6)+.05;b.y0=base;b.cx=cx;b.cz=cz;
     if(b.k)marcos[b.k]=b;if(['mercado','quiosque'].includes(b.k)){for(let i=0;i<n;i++){const a=p[i],c=p[(i+1)%n];parede(a[0],a[1],c[0],c[1],base-2,base+6)}b.topo=base+5;continue}
     const t=b.t,fh=t=='ind'?3.6:t=='igreja'?3.4:3;let f=b.k=='igreja'?3:b.f;const top=base+f*fh+(t=='casa'?.1:0);b.topo=top;b.fh=fh;
@@ -76,6 +90,8 @@ export function construir(scene,D,O,graf){
     if(lo){for(const q of lo)for(let i=0;i<q.length;i++){const a=q[i],c=q[(i+1)%q.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.05)continue;qv(F,a[0],a[1],c[0],c[1],hmin-.5,y1s,(c[1]-a[1])/l,-(c[0]-a[0])/l,0,0,.1,.1,0,S,wc);parede(a[0],a[1],c[0],c[1],hmin-1,y1s)}plano(F,p,y1s,-1,0,S,[.6,.6,.58])}
     const rings=[p,...(b.h||[]).map(h=>{let a=0;h.forEach((q,i)=>{const r=h[(i+1)%h.length];a+=q[0]*r[1]-q[1]*r[0]});return a>0?h.slice().reverse():h})];
     let lojaD=0,porta=false;
+    // entrada: porta com número, ou a fachada com melhor acesso à rua
+    const ent=escolheEntrada(b,Ls,base);b.ent=ent;
     rings.forEach((R,ri)=>{for(let i=0;i<R.length;i++){const a=R[i],c=R[(i+1)%R.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.06)continue;const nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l,ux=(c[0]-a[0])/l,uz=(c[1]-a[1])/l;
       const lj=ri?[]:(b.lj||[]).filter(q=>q[0]==i),nr=ri?[]:(b.nr||[]).filter(q=>q[0]==i);if(nr.length)porta=true;
       const at=s=>[a[0]+ux*s,a[1]+uz*s],nb=Math.max(1,Math.round(l/3.2)),bw=l/nb,vao=new Map;
@@ -83,13 +99,14 @@ export function construir(scene,D,O,graf){
       if(!lo&&ri==0){let s0=0;const pa=(s,e,f)=>{if(e-s>.02)parede(...at(s),...at(e),hmin-1,top,f)};for(const[k,v]of[...vao].sort((m,n)=>m[0]-n[0])){const c=(k+.5)*bw+v.du;pa(s0,c-.58);pa(c-.58,c+.58,1);s0=c+.58}pa(s0,l)}
 const mxx=(a[0]+c[0])/2,mzz=(a[1]+c[1])/2;
       if(!lo&&hmin<base+.3)for(let k=0;k<(vao.size?nb:1);k++){const q=vao.size?at(k*bw):a,w=vao.size?at((k+1)*bw):c,v=vao.get(k),yt=v?Math.min(base,v.yf-.02):base;if(yt>hmin-.6)qv(F,q[0],q[1],w[0],w[1],hmin-.6,yt,nx,nz,0,0,(vao.size?bw:l)/3.2,1,0,S,t=='pred'?[.46,.43,.39]:[.58,.55,.5])}
-      if(b.cv&&!lo&&ri==0&&l>3){const nb=Math.max(1,Math.round(l/3.2)),bw=l/nb;for(let k=0;k<nb;k++){if(vao.has(k))continue;const m=at((k+.5)*bw),hc=H(m[0]+nx*.6,m[1]+nz*.6);for(let j=1;j<=b.cv;j++)if(base-3*j>=hc-.7){const q=at(k*bw),w=at((k+1)*bw);qv(F,q[0]+nx*.03,q[1]+nz*.03,w[0]+nx*.03,w[1]+nz*.03,base-3*j,base-3*j+3,nx,nz,k,0,k+1,1,1,S+j,wc)}}}
+      if(b.cv&&!lo&&ri==0&&l>3){const nb=Math.max(1,Math.round(l/3.2)),bw=l/nb;for(let k=0;k<nb;k++){if(vao.has(k)||ent&&ent.i==i&&ent.k==k||nr.some(u=>Math.min(nb-1,Math.max(0,u[1]/bw|0))==k))continue;const m=at((k+.5)*bw),hc=H(m[0]+nx*.6,m[1]+nz*.6);for(let j=1;j<=b.cv;j++)if(base-3*j>=hc-.7){const q=at(k*bw),w=at((k+1)*bw);qv(F,q[0]+nx*.03,q[1]+nz*.03,w[0]+nx*.03,w[1]+nz*.03,base-3*j,base-3*j+3,nx,nz,k,0,k+1,1,1,S+j,wc)}}}
       const v0=lo?1.55:0,yB=lo?y1s:base;
-      if(l<1.5||t=='anexo'){const g=t=='anexo'&&l==mx&&l<4.5&&l>2?15:0;qv(F,a[0],a[1],c[0],c[1],yB,top,nx,nz,0,0,g?1:l/3.2,g?1:(top-yB)/3,g,S,wc);continue}
+      if(!ri&&ent&&ent.i==i&&(t=='ind'||t=='igreja'||t=='escola'))entrada(F,NUM,b,at(ent.k*bw),at((ent.k+1)*bw),nx,nz,ux,uz,bw,base,t=='ind'?15:14,0,S,wc,top);
+      if(l<1.5||t=='anexo'){if(!ri&&ent&&ent.i==i&&t!='anexo')entrada(F,NUM,b,a,c,nx,nz,ux,uz,l,base,t=='casa'?18:14,0,S,wc,top);const g=t=='anexo'&&l==mx&&l<4.5&&l>2?15:0;qv(F,a[0],a[1],c[0],c[1],yB,top,nx,nz,0,0,g?1:l/3.2,g?1:(top-yB)/3,g,S,wc);continue}
       if(t=='ind'){qv(F,a[0],a[1],c[0],c[1],base,base+fh,nx,nz,0,0,nb,1,r()<.35?20:19,S,wc);if(l>9&&r()<.7){const k=Math.floor(nb/2)*bw,q=at(k),w=at(k+bw);qv(F,q[0]+nx*.06,q[1]+nz*.06,w[0]+nx*.06,w[1]+nz*.06,base,base+3.4,nx,nz,0,0,1,1,15,S,wc)}if(f>1)qv(F,a[0],a[1],c[0],c[1],base+fh,top,nx,nz,0,0,nb,f-1,b.k=='shopping'?22:20,S,wc);continue}
       if(t=='igreja'){qv(F,a[0],a[1],c[0],c[1],base,top,nx,nz,0,0,l/3.2,f,0,S,wc);continue}
       if(t=='escola'){qv(F,a[0],a[1],c[0],c[1],base,top,nx,nz,0,0,nb,f,l>6?21:0,S,wc);continue}
-      if(t=='casa'){for(let k=0;k<nb;k++){const q=at(k*bw),w=at((k+1)*bw);const num=nr.find(u=>Math.min(nb-1,Math.max(0,u[1]/bw|0))==k);if(num)NUM.push([(q[0]+w[0])/2+nx*.09+ux*bw*.3,(q[1]+w[1])/2+nz*.09+uz*bw*.3,base+1.9,nx,nz,num[2]]);const g=num?18:!porta&&l>4?(porta=true,18):(l>7&&k==nb-1&&r()<.4?15:r()<.75?17:0);qv(F,q[0],q[1],w[0],w[1],base,Math.min(top,base+3),nx,nz,k,0,k+1,Math.min(top-base,3)/3,g,S+k,wc);if(f>1)qv(F,q[0],q[1],w[0],w[1],base+3,top,nx,nz,k,1,k+1,f+.03,r()<.8?17:0,S+k,wc)}
+      if(t=='casa'){for(let k=0;k<nb;k++){const q=at(k*bw),w=at((k+1)*bw);const num=nr.find(u=>Math.min(nb-1,Math.max(0,u[1]/bw|0))==k);const pt=!ri&&(num||ent&&ent.i==i&&ent.k==k);if(pt)entrada(F,NUM,b,q,w,nx,nz,ux,uz,bw,base,18,num&&num[2],S,wc,top);const g=pt?17:(l>7&&k==nb-1&&r()<.4?15:r()<.75?17:0);qv(F,q[0],q[1],w[0],w[1],base,Math.min(top,base+3),nx,nz,k,0,k+1,Math.min(top-base,3)/3,g,S+k,wc);if(f>1)qv(F,q[0],q[1],w[0],w[1],base+3,top,nx,nz,k,1,k+1,f+.03,r()<.8?17:0,S+k,wc)}
         qv(F,a[0]+nx*.03,a[1]+nz*.03,c[0]+nx*.03,c[1]+nz*.03,base,base+.55,nx,nz,0,0,.2,.1,0,S,bc);continue}
       // prédios
       const princ=l>mx*.55||l>9;const rua=ri==0?[4,7,10].some(d=>{const k=classe(mxx+nx*d,mzz+nz*d);return k==1||k==2}):false;
@@ -99,11 +116,8 @@ const mxx=(a[0]+c[0])/2,mzz=(a[1]+c[1])/2;
       for(let k=0;k<nb;k++){const q=at(k*bw),w=at((k+1)*bw),y=tipos[k];
         // rés-do-chão
         let g;if(!lo){const nome=(lj.find(q=>q[1]==k)||[])[2],num=nr.filter(q=>Math.min(nb-1,Math.max(0,q[1]/bw|0))==k);
-          g=num.length?14:nome?12:(princ&&!porta&&!lj.length&&k>=nb/2-1?(porta=true,14):princ&&rua&&dado>.72&&!b.gal&&r()<.3?15:y===0&&!b.gal?0:b.gal?(r()<.6?9:0):dado<.5?16:1);
-          const va=vao.get(k);if(va)qv(F,q[0],q[1],w[0],w[1],va.sg-.02,base+3,nx,nz,k,.8,k+1,1,0,S,wc);else qv(F,q[0],q[1],w[0],w[1],base,base+3,nx,nz,k,0,k+1,1,g,S,g==16||g==14?[1,1,1]:wc);
-          if(g==14&&!va)POR.push([(q[0]+w[0])/2,(q[1]+w[1])/2,base,nx,nz]);
-          for(const u of num.slice(0,1)){NUM.push([(q[0]+w[0])/2+nx*.09+ux*bw*.33,(q[1]+w[1])/2+nz*.09+uz*bw*.33,base+2.05,nx,nz,u[2]]);// pala da entrada
-            const m=[(q[0]+w[0])/2,(q[1]+w[1])/2];caixa(F,m[0]+nx*.55,base+2.72,m[1]+nz*.55,Math.min(bw*.9,2.6),.12,1.1,-Math.atan2(uz,ux),[.80,.78,.73],0,S)}
+          g=num.length||!nome&&ent&&!ri&&ent.i==i&&ent.k==k?14:nome?12:(princ&&rua&&dado>.72&&!b.gal&&r()<.3?15:y===0&&!b.gal?0:b.gal?(r()<.6?9:0):dado<.5?16:1);
+          const va=vao.get(k);if(g==14&&!va){entrada(F,NUM,b,q,w,nx,nz,ux,uz,bw,base,14,num.length&&num[0][2],S,wc,top);g=0}if(va)qv(F,q[0],q[1],w[0],w[1],va.sg-.02,base+3,nx,nz,k,.8,k+1,1,0,S,wc);else qv(F,q[0],q[1],w[0],w[1],base,base+3,nx,nz,k,0,k+1,1,g,S,g==16||g==14?[1,1,1]:wc);
           if(nome)LOJ.push([(q[0]+w[0])/2+nx*1.3,(q[1]+w[1])/2+nz*1.3,Math.atan2(nx,nz),nome,va]);
           if(nome){const ys=va?va.sg-2.42:base;SIG.push([q[0]+nx*.07,q[1]+nz*.07,w[0]+nx*.07,w[1]+nz*.07,ys+2.42,Math.min(ys+2.96,base+3.1),nx,nz,nome,r()]);
             if(r()<.4){const tc=[hex('#a32a24'),hex('#235c3c'),hex('#284a7c'),hex('#d8d2c0'),hex('#c98a22')][r()*5|0],B=F,o=1.15,i0=B.v(q[0]+nx*.05,ys+2.42,q[1]+nz*.05,nx*.5,.85,nz*.5,0,0,0,S,...tc),i1=B.v(w[0]+nx*.05,ys+2.42,w[1]+nz*.05,nx*.5,.85,nz*.5,0,0,0,S,...tc),i2=B.v(w[0]+nx*o,ys+2.05,w[1]+nz*o,nx*.5,.85,nz*.5,0,0,0,S,...tc),i3=B.v(q[0]+nx*o,ys+2.05,q[1]+nz*o,nx*.5,.85,nz*.5,0,0,0,S,...tc);B.t(i0,i1,i2);B.t(i0,i2,i3);B.t(i0,i2,i1);B.t(i0,i3,i2);qv(F,q[0]+nx*o,q[1]+nz*o,w[0]+nx*o,w[1]+nz*o,ys+1.87,ys+2.05,nx,nz,0,0,.1,.1,0,S,tc)}}}

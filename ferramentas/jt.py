@@ -10,7 +10,7 @@ with sync_playwright() as p:
         if s[0]=='pronto':
             pg.wait_for_function('window.pronto||document.querySelector("#estado").textContent.startsWith("N")',timeout=90000);print('pronto',round(time.time()-t,1),pg.inner_text('#estado'))
         elif s[0]=='js':
-            try:print('>',json.dumps(pg.evaluate(s[1]),ensure_ascii=False)[:1500])
+            try:print('>',json.dumps(pg.evaluate(s[1]),ensure_ascii=False)[:6000])
             except Exception as e:print('ERRO',str(e)[:700])
         elif s[0]=='foto':pg.screenshot(path='/tmp/%s.png'%s[1],timeout=60000)
         elif s[0]=='espera':pg.wait_for_timeout(s[1])

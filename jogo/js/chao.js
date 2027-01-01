@@ -6,12 +6,14 @@ const un16=(u,off,n)=>{const o=new Int32Array(n),h=u.length/2;let s=0;for(let i=
 export function H(x,z){let fx=(x-X0)/CS,fz=(z-Z0)/CS;fx=fx<0?0:fx>NX-1e-4?NX-1e-4:fx;fz=fz<0?0:fz>NZ-1e-4?NZ-1e-4:fz;const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*(NX+1)+i,a=G[k],b=G[k+1],c=G[k+NX+1],d=G[k+NX+2];
   return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}
 export function Nn(x,z,o){const e=2.5,a=H(x-e,z)-H(x+e,z),b=H(x,z-e)-H(x,z+e);return o.set(a,2*e,b).normalize()}
+// triângulos de passeio por célula do relevo, para saber ao certo onde o passeio começa
+let PF=null;const PT=new Map;function passeio(x,z){const i=(x-X0)/CS|0,j=(z-Z0)/CS|0;if(x<X0||z<Z0||i>=NX||j>=NZ)return false;const c=j*NX+i,u=(x-X0)/CS-i,v=(z-Z0)/CS-j;if(PF[u+v<=1?c:c+NX*NZ]==2)return true;const L=PT.get(c);if(L)for(let k=0;k<L.length;k+=6){const a=(L[k+2]-L[k])*(z-L[k+1])-(L[k+3]-L[k+1])*(x-L[k]),b=(L[k+4]-L[k+2])*(z-L[k+3])-(L[k+5]-L[k+3])*(x-L[k+2]),d=(L[k]-L[k+4])*(z-L[k+5])-(L[k+1]-L[k+5])*(x-L[k+4]);if(a>=-1e-3&&b>=-1e-3&&d>=-1e-3||a<=1e-3&&b<=1e-3&&d<=1e-3)return true}return false}
 export const classe=(x,z)=>{const i=x-X0|0,j=z-Z0|0;return i<0||j<0||i>=X1-X0||j>=Z1-Z0?0:CL[j*(X1-X0)+i]};
 // tabuleiros de pontes
 const dk=new Map,kk=(x,z)=>(x>>5)*4096+(z>>5);
 // pisos interiores (lojas)
 const pis=new Map;export function novoPiso(m,ux,uz,nx,nz,hw,d,y){const o={m,ux,uz,nx,nz,hw,d,y},v=new Set;for(const u of[-hw,hw])for(const w of[0,d]){const k=kk(Math.floor(m[0]+ux*u-nx*w),Math.floor(m[1]+uz*u-nz*w));if(!v.has(k)){v.add(k);pis.has(k)||pis.set(k,[]);pis.get(k).push(o)}}}
-export function alturaEm(x,z,yr=1e9){const S=pis.get(kk(Math.floor(x),Math.floor(z)));if(S)for(const o of S){const dx=x-o.m[0],dz=z-o.m[1],w=-(dx*o.nx+dz*o.nz);if(w>-.12&&w<o.d+.05&&Math.abs(dx*o.ux+dz*o.uz)<o.hw&&yr>o.y-1.2)return o.y}let y=H(x,z);const c=classe(x,z);if(c==2)y+=.13;const L=dk.get(kk(Math.floor(x),Math.floor(z)));if(L)for(const s of L){const dx=s[3]-s[0],dz=s[5]-s[2],l=dx*dx+dz*dz;let t=((x-s[0])*dx+(z-s[2])*dz)/l;if(t<-.05||t>1.05)continue;const d=Math.abs((x-s[0])*dz-(z-s[2])*dx)/Math.sqrt(l);if(d<s[6]+.9){const h=s[1]+(s[4]-s[1])*t;if(h>y&&h<yr+1.3)y=h}}return y}
+export function alturaEm(x,z,yr=1e9){const S=pis.get(kk(Math.floor(x),Math.floor(z)));if(S)for(const o of S){const dx=x-o.m[0],dz=z-o.m[1],w=-(dx*o.nx+dz*o.nz);if(w>-.12&&w<o.d+.05&&Math.abs(dx*o.ux+dz*o.uz)<o.hw&&yr>o.y-1.2)return o.y}let y=H(x,z);if(passeio(x,z))y+=.13;const L=dk.get(kk(Math.floor(x),Math.floor(z)));if(L)for(const s of L){const dx=s[3]-s[0],dz=s[5]-s[2],l=dx*dx+dz*dz;let t=((x-s[0])*dx+(z-s[2])*dz)/l;if(t<-.05||t>1.05)continue;const d=Math.abs((x-s[0])*dz-(z-s[2])*dx)/Math.sqrt(l);if(d<s[6]+.9){const h=s[1]+(s[4]-s[1])*t;if(h>y&&h<yr+1.3)y=h}}return y}
 const COMUM=`varying vec3 vW;varying vec3 vNW;`;
 function chaoMat(frag,un,rough=.95){
   const m=new T.MeshStandardMaterial({roughness:rough});
@@ -27,7 +29,7 @@ export async function carregarChao(scene,D,graf,obj){
   const R={};for(const k in D)R[k]=await gunzip(D[k]);
   {const n=(NX+1)*(NZ+1),h=R.h.length/2;G=new Float32Array(n);for(let j=0;j<=NZ;j++){let s=0;for(let i=0;i<=NX;i++){const k=j*(NX+1)+i;s=(s+(R.h[k]|R.h[h+k]<<8))&65535;G[k]=s/100}}
   NG=new Float32Array(n*3);const v=new T.Vector3;for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){Nn(X0+i*CS,Z0+j*CS,v);NG.set([v.x,v.y,v.z],(j*(NX+1)+i)*3)}}
-  const full=R.full,NC=NX*NZ,CH=50,cx=Math.ceil(NX/CH),cz=Math.ceil(NZ/CH);
+  const full=PF=R.full,NC=NX*NZ,CH=50,cx=Math.ceil(NX/CH),cz=Math.ceil(NZ/CH);
   const nrm=(x,z,o)=>{let fx=clamp((x-X0)/CS,0,NX-1e-4),fz=clamp((z-Z0)/CS,0,NZ-1e-4),i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=(j*(NX+1)+i)*3,k2=k+(NX+1)*3;for(let a=0;a<3;a++)o[a]=(NG[k+a]*(1-u)+NG[k+3+a]*u)*(1-v)+(NG[k2+a]*(1-u)+NG[k2+3+a]*u)*v};
   const T1=(n,s)=>tex(n+'.jpg',s);
   const mats=[chaoMat({k:'terra',dec:`uniform sampler2D uSp,uA,uB,uC,uAn,uBn,uCn;`,cor:`{vec2 sp=vec2((vW.x+1260.)/2520.,1.-(vW.z+1055.)/2020.);vec3 s=texture2D(uSp,sp).rgb;vec3 r1=texture2D(uRu,vW.xz/90.).rgb,r2=texture2D(uRu,vW.xz/11.).rgb;s=clamp(s+(r2.r-.5)*.5*step(.03,s)*step(s,vec3(.97)),0.,1.);s/=max(.001,s.r+s.g+s.b);
@@ -52,7 +54,7 @@ diffuseColor.rgb=a*s.r+b*s.g+c*s.b;nT=((texture2D(uAn,u).xyz*2.-1.)*s.r+(texture
   for(let k=0;k<4;k++){const rv=R['s'+k+'v'],ri=R['s'+k+'i'],n=rv.length/4,m=ri.length/4,vx=un16(rv,0,n),vz=un16(rv,n,n),I=new Uint32Array(m);let s=0;for(let i=0;i<m;i++){s=(s+(ri[i]|ri[m+i]<<8|ri[2*m+i]<<16|ri[3*m+i]<<24))|0;I[i]=s}
     const E=k==2?new Map:null;
     for(let i=0;i<m;i+=3){const a=I[i],b=I[i+1],c=I[i+2],ax=X0+vx[a]/25,az=Z0+vz[a]/25,bx=X0+vx[b]/25,bz=Z0+vz[b]/25,cx2=X0+vx[c]/25,cz2=Z0+vz[c]/25;const bl=get(MT[k],chunk((ax+bx+cx2)/3,(az+bz+cz2)/3));
-      const up=(bx-ax)*(cz2-az)-(bz-az)*(cx2-ax)<0;const A=vert(bl,ax,az,k),Bb=vert(bl,bx,bz,k),C=vert(bl,cx2,cz2,k);up?bl.i.push(A,Bb,C):bl.i.push(A,C,Bb);if(k)pinta(ax,az,bx,bz,cx2,cz2,k);
+      const up=(bx-ax)*(cz2-az)-(bz-az)*(cx2-ax)<0;const A=vert(bl,ax,az,k),Bb=vert(bl,bx,bz,k),C=vert(bl,cx2,cz2,k);up?bl.i.push(A,Bb,C):bl.i.push(A,C,Bb);if(k)pinta(ax,az,bx,bz,cx2,cz2,k);if(k==2){const i0=Math.floor((Math.min(ax,bx,cx2)-X0)/CS+.01),i1=Math.floor((Math.max(ax,bx,cx2)-X0)/CS-.01),j0=Math.floor((Math.min(az,bz,cz2)-Z0)/CS+.01),j1=Math.floor((Math.max(az,bz,cz2)-Z0)/CS-.01);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const c=j*NX+i;PT.has(c)||PT.set(c,[]);PT.get(c).push(ax,az,bx,bz,cx2,cz2)}}
       if(E){const t=up?[a,b,c]:[a,c,b];for(let e=0;e<3;e++){const p=t[e],q=t[(e+1)%3],r=q*4194304+p;if(E.has(r))E.delete(r);else E.set(p*4194304+q,1)}}}
     if(E)for(const r of E.keys()){const p=Math.floor(r/4194304),q=r%4194304;bordas.push([X0+vx[p]/25,Z0+vz[p]/25,X0+vx[q]/25,Z0+vz[q]/25])}}
   B.forEach((M,mi)=>{for(const b of M.values()){const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(b.n),3,true));g.setIndex(b.i);const o=new T.Mesh(g,mats[mi]);o.receiveShadow=true;o.matrixAutoUpdate=false;scene.add(o);b.p=b.n=b.i=b.m=null}});
