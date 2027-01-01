@@ -54,8 +54,8 @@ def cabeca(f,v=.0088):
     d=np.stack([skin(V),hair(V),eye(V)],-1);m=np.array([0,4,0])[d.argmin(1)]
     n=len(V);return V,g,I,m,np.sign(V[:,0]),np.zeros(n),np.zeros(n),np.zeros(n)
 out={}
-for nome,f in(('h',0),('m',1)):
-    A=corpo(f);B=cabeca(f);n=len(A[0]);c=[np.concatenate([a,b+(n if k==2 else 0)]) for k,(a,b) in enumerate(zip(A,B))];V,N,I,m,s,tp,w1,w2=c
+for nome,f,vc,vk in(('h',0,.021,.0088),('m',1,.021,.0088),('hl',0,.046,.020),('ml',1,.046,.020),('hx',0,.066,.036),('mx',1,.066,.036)): # *l = versão leve para longe
+    A=corpo(f,vc);B=cabeca(f,vk);n=len(A[0]);c=[np.concatenate([a,b+(n if k==2 else 0)]) for k,(a,b) in enumerate(zip(A,B))];V,N,I,m,s,tp,w1,w2=c
     t=np.cross(V[I[:,1]]-V[I[:,0]],V[I[:,2]]-V[I[:,0]]);b=(t*N[I].mean(1)).sum(1)<0;I[b]=I[b][:,::-1]
     out[nome]=dict(p=gz(np.round(V*5000).astype(np.int16)),n=gz(np.round(N*127).clip(-127,127).astype(np.int8)),i=gz(I.astype(np.uint16)),a=gz(np.c_[m,np.where(s<0,0,255),tp,np.round(w1*255),np.round(w2*255),m*0,m*0,m*0].astype(np.uint8)),sh=.172 if f else .195);print(nome,len(V),len(I))
 json.dump(out,open('pub/data/gente.json','w'),separators=(',',':'))

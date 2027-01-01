@@ -1,11 +1,11 @@
-import * as T from 'three';import{Sky}from'../lib/jsm/objects/Sky.js';import{U,clamp,stat,lerp}from'./util.js';import{carregarChao}from'./chao.js';import{materiais,construir,longe}from'./predios.js';import{plantar,mobiliario}from'./verde.js';import*as Lg from'./lugares.js';import{carregar as carros}from'./carros.js';
+import * as T from 'three';import{Sky}from'../lib/jsm/objects/Sky.js';import{U,clamp,stat,lerp}from'./util.js';import{carregarChao}from'./chao.js';import{materiais,construir,longe}from'./predios.js';import{plantar,mobiliario}from'./verde.js';import*as Lg from'./lugares.js';import*as Pq from'./parques.js';import{carregar as carros}from'./carros.js';
 export const J=n=>fetch('data/'+n+'.json').then(r=>{if(!r.ok)throw Error('Falhou '+n);return r.json()});
 export async function criarMundo(ren,scene,prog){
   const pausa=()=>new Promise(r=>setTimeout(r,0));
-  prog(.05,'A descarregar o mapa de Agualva-Cacém');const[Te,Gr,Ed,Ob,Lo,Ca]=await Promise.all(['terreno','grafo','edificios','objetos','longe','carros'].map(J));
-  prog(.3,'A levantar o relevo e a calçada');await pausa();Lg.preparar(Ob,Gr);await carregarChao(scene,Te,Gr,Ob);Lg.chao(scene,Ob,Gr);
+  prog(.05,'A descarregar o mapa de Agualva-Cacém');const[Te,Gr,Ed,Ob,Lo,Ca,Pa]=await Promise.all(['terreno','grafo','edificios','objetos','longe','carros','parques'].map(J));
+  prog(.3,'A levantar o relevo e a calçada');await pausa();Lg.preparar(Ob,Gr);Pq.preparar(Ob,Pa);await carregarChao(scene,Te,Gr,Ob);Lg.chao(scene,Ob,Gr);
   prog(.5,'A rebocar as fachadas');await pausa();await materiais();const C=construir(scene,Ed,Ob,Gr);await pausa();longe(scene,Lo);
-  prog(.72,'A plantar plátanos e pinheiros');await pausa();Lg.erguer(scene,Ob,Gr);const V=plantar(scene,ren,Ob.trees),M=mobiliario(scene,Ob);
+  prog(.72,'A plantar plátanos e pinheiros');await pausa();Lg.erguer(scene,Ob,Gr);Pq.erguer(scene);const V=plantar(scene,ren,Ob.trees),M=mobiliario(scene,Ob);
   prog(.85,'A estacionar os carros');await pausa();const K=await carros(scene,Ca);
   await new Promise(r=>{const f=()=>stat.n>=stat.t&&r();stat.cb=f;f();setTimeout(r,20000)});V.impostores();
   // luz

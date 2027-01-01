@@ -13,6 +13,7 @@ const area=p=>p.reduce((a,q,i)=>{const r=p[(i+1)%p.length];return a+q[0]*r[1]-q[
 function encolhe(p,d){const s=Math.sign(area(p)),n=p.length;return p.map((q,i)=>{const a=p[(i+n-1)%n],b=p[(i+1)%n];const u=[q[0]-a[0],q[1]-a[1]],v=[b[0]-q[0],b[1]-q[1]],l=Math.hypot(...u),m=Math.hypot(...v);const n1=[-u[1]/l*s,u[0]/l*s],n2=[-v[1]/m*s,v[0]/m*s];const k=d/Math.max(.35,1+n1[0]*n2[0]+n1[1]*n2[1]);return[q[0]+(n1[0]+n2[0])*k,q[1]+(n1[1]+n2[1])*k]})}
 const capsula=(x,z,dx,dz,l,w)=>{const p=[];for(const sg of[1,-1])for(let k=0;k<=6;k++){const a=-Math.PI/2+k/6*Math.PI,c=Math.cos(a)*w*sg,s=Math.sin(a)*w*sg,u=sg*(l/2-w)+c;p.push([x+dx*u-dz*s,z+dz*u+dx*s])}return p};
 const canteiros=[J.r(4,36,2,8.6),J.r(52,79,2,8.6),J.r(89,104,2,8),J.r(4,29,14.5,22),J.r(62,86,14.5,22.5)],PISO=J.r(33,57,13.5,22.5);
+export const PINF=J.r(33.4,57,13.4,22.9);PINF.J=J;
 let refs=[];
 export function preparar(O,g){
   const lim=(x,z)=>dentro(x,z,LIMPA);
@@ -68,7 +69,7 @@ export function chao(scene,O,g){
   mk(GC,new T.MeshStandardMaterial({map:tex('calcada.jpg',true),normalMap:tex('calcada_n.jpg'),color:0xd8d3c8,roughness:.85}));mk(GR,new T.MeshStandardMaterial({map:tex('relva.jpg',true),normalMap:tex('relva_n.jpg'),color:0xdfe6cf,roughness:.95}));mk(GB,new T.MeshStandardMaterial({vertexColors:true,roughness:.95}));mk(GK,new T.MeshStandardMaterial({color:0xc4beb1,roughness:.85,side:T.DoubleSide}))}
 // peças
 const M4=new T.Matrix4,EU=new T.Euler,QQ=new T.Quaternion,VV=new T.Vector3,SS=new T.Vector3;
-function junta(B,g,x,y,z,rx,ry,rz,sx,sy,sz,c){const q=g.index?g.toNonIndexed():g;M4.compose(VV.set(x,y,z),QQ.setFromEuler(EU.set(rx,ry,rz,'YXZ')),SS.set(sx,sy,sz));const p=q.attributes.position,n=q.attributes.normal,nm=new T.Matrix3().getNormalMatrix(M4),v=new T.Vector3,w=new T.Vector3;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(M4);w.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();const k=typeof c=='function'?c(i/3|0):c;B.v(v.x,v.y,v.z,w.x,w.y,w.z,...k)}const o=B.p.length/3-p.count;for(let i=0;i<p.count;i+=3)B.t(o+i,o+i+1,o+i+2)}
+export function junta(B,g,x,y,z,rx,ry,rz,sx,sy,sz,c){const q=g.index?g.toNonIndexed():g;M4.compose(VV.set(x,y,z),QQ.setFromEuler(EU.set(rx,ry,rz,'YXZ')),SS.set(sx,sy,sz));const p=q.attributes.position,n=q.attributes.normal,nm=new T.Matrix3().getNormalMatrix(M4),v=new T.Vector3,w=new T.Vector3;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(M4);w.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();const k=typeof c=='function'?c(i/3|0):c;B.v(v.x,v.y,v.z,w.x,w.y,w.z,...k)}const o=B.p.length/3-p.count;for(let i=0;i<p.count;i+=3)B.t(o+i,o+i+1,o+i+2)}
 const CX=new T.BoxGeometry(1,1,1),CI=new T.CylinderGeometry(1,1,1,20),TU=new T.CylinderGeometry(1,1,1,20,1,true),ES=new T.IcosahedronGeometry(1,2),EF=new T.IcosahedronGeometry(1,1);
 const bx=(B,x,y,z,w,h,d,a,c,rx=0)=>junta(B,CX,x,y+h/2,z,rx,a,0,w,h,d,c);
 export function erguer(scene,O,g){

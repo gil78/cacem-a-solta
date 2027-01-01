@@ -9,7 +9,9 @@ export function Nn(x,z,o){const e=2.5,a=H(x-e,z)-H(x+e,z),b=H(x,z-e)-H(x,z+e);re
 export const classe=(x,z)=>{const i=x-X0|0,j=z-Z0|0;return i<0||j<0||i>=X1-X0||j>=Z1-Z0?0:CL[j*(X1-X0)+i]};
 // tabuleiros de pontes
 const dk=new Map,kk=(x,z)=>(x>>5)*4096+(z>>5);
-export function alturaEm(x,z,yr=1e9){let y=H(x,z);const c=classe(x,z);if(c==2)y+=.13;const L=dk.get(kk(Math.floor(x),Math.floor(z)));if(L)for(const s of L){const dx=s[3]-s[0],dz=s[5]-s[2],l=dx*dx+dz*dz;let t=((x-s[0])*dx+(z-s[2])*dz)/l;if(t<-.05||t>1.05)continue;const d=Math.abs((x-s[0])*dz-(z-s[2])*dx)/Math.sqrt(l);if(d<s[6]+.9){const h=s[1]+(s[4]-s[1])*t;if(h>y&&h<yr+1.3)y=h}}return y}
+// pisos interiores (lojas)
+const pis=new Map;export function novoPiso(m,ux,uz,nx,nz,hw,d,y){const o={m,ux,uz,nx,nz,hw,d,y},v=new Set;for(const u of[-hw,hw])for(const w of[0,d]){const k=kk(Math.floor(m[0]+ux*u-nx*w),Math.floor(m[1]+uz*u-nz*w));if(!v.has(k)){v.add(k);pis.has(k)||pis.set(k,[]);pis.get(k).push(o)}}}
+export function alturaEm(x,z,yr=1e9){const S=pis.get(kk(Math.floor(x),Math.floor(z)));if(S)for(const o of S){const dx=x-o.m[0],dz=z-o.m[1],w=-(dx*o.nx+dz*o.nz);if(w>-.12&&w<o.d+.05&&Math.abs(dx*o.ux+dz*o.uz)<o.hw&&yr>o.y-1.2)return o.y}let y=H(x,z);const c=classe(x,z);if(c==2)y+=.13;const L=dk.get(kk(Math.floor(x),Math.floor(z)));if(L)for(const s of L){const dx=s[3]-s[0],dz=s[5]-s[2],l=dx*dx+dz*dz;let t=((x-s[0])*dx+(z-s[2])*dz)/l;if(t<-.05||t>1.05)continue;const d=Math.abs((x-s[0])*dz-(z-s[2])*dx)/Math.sqrt(l);if(d<s[6]+.9){const h=s[1]+(s[4]-s[1])*t;if(h>y&&h<yr+1.3)y=h}}return y}
 const COMUM=`varying vec3 vW;varying vec3 vNW;`;
 function chaoMat(frag,un,rough=.95){
   const m=new T.MeshStandardMaterial({roughness:rough});

@@ -4,13 +4,14 @@ export const G0=9.81;let D=null;export const dims=d=>D=d;
 export const postes=new Map;export function poste(x,z,r){const k=ck(x,z);postes.has(k)||postes.set(k,[]);postes.get(k).push([x,z,r])}
 // a passagem de (rx,rz) para (x,z) atravessa o muro s?
 const cruza=(rx,rz,x,z,s)=>{const dx=x-rx,dz=z-rz,ex=s[2]-s[0],ez=s[3]-s[1],D=dx*ez-dz*ex;if(Math.abs(D)<1e-9)return false;const u=((s[0]-rx)*ez-(s[1]-rz)*ex)/D,w=((s[0]-rx)*dz-(s[1]-rz)*dx)/D;return u>=0&&u<=1&&w>=0&&w<=1};
-export function paredes(x,z,r,y,cb,rx,rz){const L=colis.get(ck(x,z));if(L)for(const s of L){if(y>s[5]-.4||y+1.4<s[4])continue;const dx=s[2]-s[0],dz=s[3]-s[1],l=dx*dx+dz*dz,t=l?clamp(((x-s[0])*dx+(z-s[1])*dz)/l,0,1):0,ex=x-s[0]-dx*t,ez=z-s[1]-dz*t,d=Math.hypot(ex,ez);if(rx!==undefined&&d<4&&cruza(rx,rz,x,z,s)){const q=Math.sqrt(l)||1,nx=dz/q,nz=-dx/q,g=(rx-s[0])*nx+(rz-s[1])*nz>0?1:-1;cb(nx*g,nz*g,r+d,s);continue}if(d<r){if(d<1e-4)continue;
+let VEI=false; // algumas barreiras (parques, portas de lojas) só travam veículos
+export function paredes(x,z,r,y,cb,rx,rz){const L=colis.get(ck(x,z));if(L)for(const s of L){if(s[6]===1&&!VEI)continue;if(y>s[5]-.4||y+1.4<s[4])continue;const dx=s[2]-s[0],dz=s[3]-s[1],l=dx*dx+dz*dz,t=l?clamp(((x-s[0])*dx+(z-s[1])*dz)/l,0,1):0,ex=x-s[0]-dx*t,ez=z-s[1]-dz*t,d=Math.hypot(ex,ez);if(rx!==undefined&&d<4&&cruza(rx,rz,x,z,s)){const q=Math.sqrt(l)||1,nx=dz/q,nz=-dx/q,g=(rx-s[0])*nx+(rz-s[1])*nz>0?1:-1;cb(nx*g,nz*g,r+d,s);continue}if(d<r){if(d<1e-4)continue;
 cb(ex/d,ez/d,r-d,s)}}
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const P=postes.get(ck(x+a*16,z+b*16));if(P)for(const p of P){const ex=x-p[0],ez=z-p[1],R=r+p[2],d=Math.hypot(ex,ez);if(d<R&&d>1e-4)cb(ex/d,ez/d,R-d,p)}}}
 let _id=1;
 export class Carro{constructor(t,x,z,yaw,cor,o={}){Object.assign(this,{t,x,z,yaw,cor,id:_id++,vx:0,vz:0,w:0,vy:0,st:0,ro:0,gas:0,trav:0,mao:0,dir:0,vida:100,pitch:0,roll:0,py:0,pr:0,sus:[0,0,0,0],luz:0,M:new T.Matrix4,dorme:0,rpm:0,mud:1,desl:0,gx:0,gz:0,ax:0,ay:0},o);const d=D[t];this.d=d;this.p=TIPOS[t];this.a=d.wf;this.b=-d.wb;this.y=o.y??alturaEm(x,z,H(x,z)+(o.yr||0));this.L=d.xf-d.xr;this.r=d.W;const n=Math.max(3,Math.round(this.L/2));this.circ=Array.from({length:n},(_,i)=>lerp(d.xr+this.r*.9,d.xf-this.r*.9,i/(n-1)));this.mat()}
   get f(){return[Math.sin(this.yaw),Math.cos(this.yaw)]}get v(){return this.vx*Math.sin(this.yaw)+this.vz*Math.cos(this.yaw)}get vel(){return Math.hypot(this.vx,this.vz)}
-  passo(dt){const n=dt>.02?3:2,h=dt/n;for(let i=0;i<n;i++)this.sub(h);this.vis(dt);this.mat()}
+  passo(dt){const n=dt>.02?3:2,h=dt/n;VEI=true;for(let i=0;i<n;i++)this.sub(h);VEI=false;this.vis(dt);this.mat()}
   sub(h){const s=Math.sin(this.yaw),c=Math.cos(this.yaw);let vf=this.vx*s+this.vz*c,vl=this.vx*c-this.vz*s;const P=this.p,sp=Math.abs(vf);
     const fa=this.facil,mt=P.moto,wb=this.a+this.b;const dm=fa?Math.min(.60,Math.atan(wb*(mt?9.4:8.8)/Math.max(vf*vf,1))+(this.mao?.12:.035)):lerp(.62,.10,clamp(sp/42,0,1)**.6);this.st+=clamp(this.dir*dm-this.st,-3.2*h,3.2*h)*1;
     const ar=this.ar;const cl=ar?0:classe(this.x,this.z);let mu=(cl==0||cl==3&&0?.72:1.06)*(this.molhado?.8:1)*(P.m>5000?.8:1)*(fa||mt?1.28:1);const N=mu*G0/2;
