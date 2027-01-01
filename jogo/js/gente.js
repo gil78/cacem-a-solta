@@ -12,10 +12,10 @@ void feitio(inout vec3 p,float mt){float tp=floor(aX.z+.5);
  else{float g=iD.z;p.x*=1.+g*(tp>1.5?.10:.13);if(tp<1.5&&p.y<1.45)p.z*=1.+g*.14;if(tp<.5&&p.z>0.)p.z+=max(0.,g)*.075*exp(-pow((p.y-1.09)/.13,2.));}}
 mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0., 0.,c,s, 0.,-s,c);}
 void anima(inout vec3 p,inout vec3 n){float sd=aX.y>.5?1.:-1.,tp=floor(aX.z+.5),fa=iA.x,am=iA.y;float ph=fa+(sd>0.?0.:3.14159);float w1=aW.x,w2=aW.y;float run=smoothstep(.6,1.,am);
- if(tp>.5&&tp<1.5){float q=-sin(ph)*(.55*min(am,1.)+.35*run),k=max(0.,sin(ph+1.75))*(.75*min(am,1.)+.75*run)+.04;if(iA.z>.5&&iA.z<1.5){q=-1.45;k=1.25;}
+ if(tp>.5&&tp<1.5){float q=-sin(ph)*(.55*min(am,1.)+.35*run),k=max(0.,sin(ph+1.75))*(.75*min(am,1.)+.75*run)+.04;if(iA.z>.5&&iA.z<1.5){q=-1.45;k=iA.z>1.1?.62:1.25;}
   vec3 kn=vec3(p.x,.50,.01),hi=vec3(p.x,.93,0.);mat3 a=rx(k*w2);p=a*(p-kn)+kn;n=a*n;mat3 b=rx(q*w1);p=b*(p-hi)+hi;n=b*n;}
- else if(tp>1.5){float q=sin(ph)*(.42*min(am,1.)+.5*run),k=-.12-.25*min(am,1.)-1.1*run;if(iA.z>.5&&iA.z<1.5){q=-.75;k=-.75;}if(iA.w>.5&&iA.w<1.5){q=-2.6;k=-.5+.3*sin(fa*3.);}if(iA.w>=2.&&iA.w<4.){float u=sin(3.14159*(iA.w-2.));q=sd>0.?mix(-.75,-1.55,u):-.85;k=sd>0.?mix(-1.75,-.12,u):-1.75;}if(iA.w>4.5&&iA.w<5.5){q=-.42;k=-1.55;}if(iA.w>5.5&&iA.w<6.5&&sd>0.){q=-.50;k=-1.72;}if(iA.w>6.5&&iA.w<7.5){q=-.45+.22*sin(fa*1.7+sd*1.3);k=-1.05+.35*sin(fa*2.3+sd);}if(iA.w>7.5&&sd>0.){q=-2.65;k=-.35+.3*sin(fa*3.);}
-  vec3 el=vec3(p.x,1.13,-.012),so=vec3(p.x,1.405,-.01);mat3 a=rx(k*w2);p=a*(p-el)+el;n=a*n;mat3 b=rx(q*w1);p=b*(p-so)+so;n=b*n;}
+ else if(tp>1.5){float q=sin(ph)*(.42*min(am,1.)+.5*run),k=-.12-.25*min(am,1.)-1.1*run;if(iA.z>.5&&iA.z<1.5){q=-.75;k=-.75;}if(iA.w>.5&&iA.w<1.5){q=-2.6;k=-.5+.3*sin(fa*3.);}if(iA.w>=2.&&iA.w<4.){float u=sin(3.14159*(iA.w-2.));q=sd>0.?mix(-.75,-1.55,u):-.85;k=sd>0.?mix(-1.75,-.12,u):-1.75;}float cz=0.;if(iA.w>4.5&&iA.w<5.5){q=-.34;k=sd>0.?-1.30:-1.12;cz=-1.22*sd;}if(iA.w>5.5&&iA.w<6.5&&sd>0.){q=-.50;k=-1.72;}if(iA.w>6.5&&iA.w<7.5){q=-.45+.22*sin(fa*1.7+sd*1.3);k=-1.05+.35*sin(fa*2.3+sd);}if(iA.w>7.5&&sd>0.){q=-2.65;k=-.35+.3*sin(fa*3.);}
+  vec3 el=vec3(p.x,1.13,-.012),so=vec3(p.x,1.405,-.01);if(cz!=0.)el.x=sd*.245;mat3 a=rx(k*w2);p=a*(p-el)+el;n=a*n;if(cz!=0.){float g=cz*w2,c=cos(g),s=sin(g);mat3 m=mat3(c,0.,-s, 0.,1.,0., s,0.,c);p=m*(p-el)+el;n=m*n;}mat3 b=rx(q*w1);p=b*(p-so)+so;n=b*n;}
  if(iA.z<.5){float l=.10*run;if(p.y>.9){p.z+=(p.y-.9)*l*1.6;}p.y+=abs(sin(fa))*.035*min(am,1.)-.02*am;if(am<.05){float r=sin(fa*.35)*.004;p.z+=step(1.,p.y)*r;}}
 }`;
 const BASE={};
