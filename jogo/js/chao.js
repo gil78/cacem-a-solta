@@ -12,7 +12,7 @@ export const classe=(x,z)=>{const i=x-X0|0,j=z-Z0|0;return i<0||j<0||i>=X1-X0||j
 // tabuleiros de pontes
 const dk=new Map,kk=(x,z)=>(x>>5)*4096+(z>>5);
 // pisos interiores (lojas)
-const pis=new Map;export function novoPiso(m,ux,uz,nx,nz,hw,d,y){const o={m,ux,uz,nx,nz,hw,d,y},v=new Set;for(const u of[-hw,hw])for(const w of[0,d]){const k=kk(Math.floor(m[0]+ux*u-nx*w),Math.floor(m[1]+uz*u-nz*w));if(!v.has(k)){v.add(k);pis.has(k)||pis.set(k,[]);pis.get(k).push(o)}}}
+const pis=new Map;export const PISOS=[];export function novoPiso(m,ux,uz,nx,nz,hw,d,y){const o={m,ux,uz,nx,nz,hw,d,y},v=new Set;PISOS.push(o);for(const u of[-hw,hw])for(const w of[0,d]){const k=kk(Math.floor(m[0]+ux*u-nx*w),Math.floor(m[1]+uz*u-nz*w));if(!v.has(k)){v.add(k);pis.has(k)||pis.set(k,[]);pis.get(k).push(o)}}}
 export function alturaEm(x,z,yr=1e9){const S=pis.get(kk(Math.floor(x),Math.floor(z)));if(S)for(const o of S){const dx=x-o.m[0],dz=z-o.m[1],w=-(dx*o.nx+dz*o.nz);if(w>-.12&&w<o.d+.05&&Math.abs(dx*o.ux+dz*o.uz)<o.hw&&yr>o.y-1.2)return o.y}let y=H(x,z);if(passeio(x,z))y+=.13;const L=dk.get(kk(Math.floor(x),Math.floor(z)));if(L)for(const s of L){const dx=s[3]-s[0],dz=s[5]-s[2],l=dx*dx+dz*dz;let t=((x-s[0])*dx+(z-s[2])*dz)/l;if(t<-.05||t>1.05)continue;const d=Math.abs((x-s[0])*dz-(z-s[2])*dx)/Math.sqrt(l);if(d<s[6]+.9){const h=s[1]+(s[4]-s[1])*t;if(h>y&&h<yr+1.3)y=h}}return y}
 const COMUM=`varying vec3 vW;varying vec3 vNW;`;
 function chaoMat(frag,un,rough=.95){
@@ -114,10 +114,12 @@ function marcas(scene,g,O){
   m.onBeforeCompile=s=>{s.uniforms.uRu={value:RU};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=position;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;uniform sampler2D uRu;').replace('#include <color_fragment>','diffuseColor.a*=mix(.55,1.,smoothstep(.22,.45,texture2D(uRu,vW.xz/3.).r*.6+texture2D(uRu,vW.xz/37.).g*.55));')};
   for(const b of B.values()){const o=new T.Mesh(b.geo(),m);o.receiveShadow=true;o.renderOrder=1;scene.add(o)}}
 export const pilares=[];
+// superfície pisável acima do terreno (pontes, balastro): q = eixo, hw = meia largura, dy = acerto em altura
+export function tabuleiro(q,hw,dy){for(let i=1;i<q.length;i++){const a=q[i-1],b=q[i],r=[...a,...b,hw];r[1]+=dy;r[4]+=dy;const vis=new Set;for(let t=0;t<=1;t+=.25)for(const dx of[-10,0,10])for(const dz of[-10,0,10]){const k=kk(Math.floor(a[0]+(b[0]-a[0])*t+dx),Math.floor(a[2]+(b[2]-a[2])*t+dz));if(!vis.has(k)){vis.add(k);dk.has(k)||dk.set(k,[]);dk.get(k).push(r)}}}}
 function pontes(scene,g,mats){
   const A=new Builder,C=new Builder;
   for(const e of g.edges){if(!e.br.length)continue;const s=new Set(e.br);let run=[];const flush=()=>{if(run.length>1){const q=reamostra(run,3);const hw=e.hw+.05,al=e.hw+1.0;fita(A,q,hw*2,.03);
-      for(let i=1;i<q.length;i++){const a=q[i-1],b=q[i];const r=[...a,...b,e.hw];r[1]+=.03;r[4]+=.03;const vis=new Set;for(let t=0;t<=1;t+=.25)for(const dx of[-10,0,10])for(const dz of[-10,0,10]){const k=kk(Math.floor(a[0]+(b[0]-a[0])*t+dx),Math.floor(a[2]+(b[2]-a[2])*t+dz));if(!vis.has(k)){vis.add(k);dk.has(k)||dk.set(k,[]);dk.get(k).push(r)}}}
+      tabuleiro(q,e.hw,.03);
       // laje, guardas
       const perfil=[[-al,.02],[-al,.95],[-al+.22,.95],[-hw,.16],[-hw,.03]];
       const bx=(l0,y0,l1,y1,nx,ny)=>{let p=-1,p2=-1;for(let i=0;i<q.length;i++){const a=q[Math.max(0,i-1)],b=q[Math.min(q.length-1,i+1)];let dx=b[0]-a[0],dz=b[2]-a[2];const l=Math.hypot(dx,dz);dx/=l;dz/=l;const c=q[i],u=C.v(c[0]-dz*l0,c[1]+y0,c[2]+dx*l0,-dz*nx,ny,dx*nx),v=C.v(c[0]-dz*l1,c[1]+y1,c[2]+dx*l1,-dz*nx,ny,dx*nx);if(p>=0){C.t(p,u,p2);C.t(p2,u,v)}p=u;p2=v}};

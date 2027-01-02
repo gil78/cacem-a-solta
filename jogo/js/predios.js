@@ -1,5 +1,5 @@
 // Edifícios, lojas, sítios conhecidos, estação
-import * as T from 'three';import{tex,img,pixels,U,Builder,rnd,clamp}from'./util.js';import*as Lj from'./lojas.js';import{H,classe,novoPiso,cil,X0,Z0,X1,Z1,fita,reamostra,comp,troço}from'./chao.js';
+import * as T from 'three';import{tex,img,pixels,U,Builder,rnd,clamp}from'./util.js';import*as Lj from'./lojas.js';import{H,alturaEm,PISOS,classe,novoPiso,tabuleiro,cil,X0,Z0,X1,Z1,fita,reamostra,comp,troço}from'./chao.js';
 let MF,MT;
 export async function materiais(){
   const[a,m,n]=await Promise.all(['fac_a.jpg','fac_m.png','fac_n.jpg'].map(img));const pa=pixels(a),pm=pixels(m),pn=pixels(n),S=512,N=25,W=2560;
@@ -32,6 +32,9 @@ const hex=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]};
 const PAR=['#e9e2d0','#f0ece2','#e7d3b0','#dcc59a','#e3b9a4','#d9a184','#e8d58a','#cfd3c2','#d8dcdc','#efe9dd','#c9b79c','#e5c7b8','#b9c4b0','#d6ae6e'].map(hex),
  FAI=['#a4452f','#8a4a34','#b7603c','#f3f0e8','#6f7f55','#7a4b3a','#c9a05a','#5f6f78','#b04a3c','#e9e4d8','#507a58','#94604a'].map(hex),CAS=['#f4f1ea','#f1ede2','#ece0c4','#e6cf9f','#dba690','#f0e4d6','#e3d7b8','#cfd8d6'].map(hex);
 export const colis=new Map;export const ck=(x,z)=>(Math.floor(x/16)+500)*2000+Math.floor(z/16)+500;
+// patamares e degraus: quem vem de baixo bate no lado, não entra por dentro
+export function ladosPisos(){for(const o of PISOS){const P=(u,w)=>[o.m[0]+o.ux*u+o.nx*w,o.m[1]+o.uz*u+o.nz*w],lado=(u,w,a,b)=>{const q=P(u,w);if(alturaEm(q[0],q[1],o.y-.65)<o.y-.65)parede(...a,...b,o.y-4,o.y-.25)};
+  for(const s of[-1,1])lado(s*(o.hw+.2),o.d/2,P(s*o.hw,0),P(s*o.hw,o.d));lado(0,o.d+.25,P(-o.hw,o.d),P(o.hw,o.d))}}
 export const POR=[];export function parede(ax,az,bx,bz,y0,y1,veic=0){const l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(l/8)),s=[ax,az,bx,bz,y0,y1,veic],v=new Set;for(let i=0;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=ck(x+a*3,z+b*3);if(!v.has(k)){v.add(k);colis.has(k)||colis.set(k,[]);colis.get(k).push(s)}}}}
 export const E={aU:4,aT:3};
 // quad vertical: a->b no sentido CCW, normal exterior (dz,-dx)
@@ -85,6 +88,8 @@ export function construir(scene,D,O,graf){
     if(b.k=='smaria'||b.k=='capela'||b.k=='bombeiros'||b.k=='igreja'||b.k=='baptista')wc=hex('#f6f4ee');
     if(b.k=='edcacem')wc=hex('#eceae2');
     const Ls=p.map((a,i)=>{const c=p[(i+1)%n];return Math.hypot(c[0]-a[0],c[1]-a[1])});const mx=Math.max(...Ls);
+    if(b.k=='terminal'){for(let i=0;i<n;i++){const a=p[i],c=p[(i+1)%n],l=Ls[i];if(l<20||l>200)continue;
+      parede(a[0],a[1],c[0],c[1],hmin-1,hmax+3);const m=Math.ceil(l/3),ry=-Math.atan2(c[1]-a[1],c[0]-a[0]);for(let k=0;k<m;k++){const t=(k+.5)/m,x=a[0]+(c[0]-a[0])*t,z=a[1]+(c[1]-a[1])*t;if(classe(x,z)==1)continue;caixa(F,x,H(x,z)-1,z,l/m+.02,2.1,.16,ry,[.62,.61,.58],0,S)}}continue} // o contorno do terminal no mapa é o recinto, atravessado pela rua: não é um edifício com telhado. Fica só o muro do lado da linha
     if(t=='cob'){const yc=Math.max(base+4.4,hmax+3.7);plano(F,p,yc,1,0,S,wc,b.h);plano(F,p,yc-.3,-1,0,S,wc,b.h);for(let i=0;i<n;i++){const a=p[i],c=p[(i+1)%n],l=Ls[i];if(l>.1)qv(F,a[0],a[1],c[0],c[1],yc-.3,yc,(c[1]-a[1])/l,-(c[0]-a[0])/l,0,0,.1,.1,0,S,wc);cil(F,a[0]*.94+cx*.06,hmin-.2,a[1]*.94+cz*.06,.14,yc-.1-hmin,6,.14,0,0,0,0,.5,.5,.5)}continue}
     const lo=b.lo;const y1s=lo?base+4.6:base; // passagem por baixo
     if(lo){for(const q of lo)for(let i=0;i<q.length;i++){const a=q[i],c=q[(i+1)%q.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.05)continue;qv(F,a[0],a[1],c[0],c[1],hmin-.5,y1s,(c[1]-a[1])/l,-(c[0]-a[0])/l,0,0,.1,.1,0,S,wc);parede(a[0],a[1],c[0],c[1],hmin-1,y1s)}plano(F,p,y1s,-1,0,S,[.6,.6,.58])}
@@ -191,7 +196,7 @@ export let linhas=[];
 function estacao(C,O,scene){
   const F=C.f,RA=new Builder,BA=new Builder,CO=new Builder(E);linhas=O.rail;
   const conc=hex('#b9b5ab'),br=[.80,.80,.79];
-  for(const r of O.rail){const q=reamostra(r.p,4);fita(BA,q,3.6,-.22);
+  for(const r of O.rail){const q=reamostra(r.p,4);fita(BA,q,3.6,-.22);tabuleiro(q,1.05,-.2);
     // taludes do balastro
     for(const s of[-1,1]){let p=-1,p2=-1;q.forEach((c,i)=>{const a=q[Math.max(0,i-1)],b=q[Math.min(q.length-1,i+1)];let dx=b[0]-a[0],dz=b[2]-a[2];const l=Math.hypot(dx,dz);dx/=l;dz/=l;const u=BA.v(c[0]-dz*s*1.8,c[1]-.22,c[2]+dx*s*1.8,-dz*s*.7,.7,dx*s*.7),v=BA.v(c[0]-dz*s*2.6,c[1]-1,c[2]+dx*s*2.6,-dz*s*.7,.7,dx*s*.7);if(p>=0){if(s<0){BA.t(p,u,p2);BA.t(p2,u,v)}else{BA.t(p,p2,u);BA.t(p2,v,u)}}p=u;p2=v})}
     for(const s of[-.75,.75]){fita(RA,q,.075,0,s);fita(RA,q,.13,-.13,s);for(const o of[-.0375,.0375]){let p=-1,p2=-1;q.forEach((c,i)=>{const a=q[Math.max(0,i-1)],b=q[Math.min(q.length-1,i+1)];let dx=b[0]-a[0],dz=b[2]-a[2];const l=Math.hypot(dx,dz);dx/=l;dz/=l;const k=s+o,sg=Math.sign(o),u=RA.v(c[0]-dz*k,c[1],c[2]+dx*k,-dz*sg,0,dx*sg),v=RA.v(c[0]-dz*k,c[1]-.14,c[2]+dx*k,-dz*sg,0,dx*sg);if(p>=0){RA.t(p,u,p2);RA.t(p2,u,v)}p=u;p2=v})}}
@@ -215,13 +220,13 @@ function estacao(C,O,scene){
     // mastros inclinados
     for(const i of[1,2,3])for(const o of[o0-1,o1+1]){const[X,Z]=P(-L/2+L*(i-.5)/3,o),[X2,Z2]=P(-L/2+L*(i-.5)/3+4,o);const n=8;for(let k=0;k<n;k++){const t=k/n;cil(F,X+(X2-X)*t,y-1+13*t,Z+(Z2-Z)*t,.24,13/n+.05,7,.24,0,0,0,1,...br)}}
     // palas longas
-    for(const sg of[-1,1])for(const p of plat){let mo=0;p.P.forEach(q=>mo+=((q[0]-c[0])*vx+(q[1]-c[2])*vz)/p.P.length);for(let s=L/2+2;s<L/2+62;s+=6){const[X,Z]=P(sg*(s+3),mo);caixa(F,X,y+4.4,Z,6.02,.22,6.4,-Math.atan2(uz,ux),[.78,.79,.8]);if(Math.round((s-L/2)/6)%2==0)caixa(F,X,p.y,Z,.3,y+4.4-p.y,.3,-Math.atan2(uz,ux),[.15,.16,.17])}}
+    for(const sg of[-1,1])for(const p of plat){let mo=0;p.P.forEach(q=>mo+=((q[0]-c[0])*vx+(q[1]-c[2])*vz)/p.P.length);for(let s=L/2+2;s<L/2+62;s+=6){const[X,Z]=P(sg*(s+3),mo);caixa(F,X,p.y+3.9,Z,6.02,.22,6.4,-Math.atan2(uz,ux),[.78,.79,.8]);if(Math.round((s-L/2)/6)%2==0)caixa(F,X,p.y,Z,.3,3.9,.3,-Math.atan2(uz,ux),[.15,.16,.17])}}
     // átrio envidraçado do lado de Agualva
-    const lado=P(0,o1+4)[0]>P(0,o0-4)[0]?1:-1,oe=lado>0?o1:o0;for(let s=-30;s<30;s+=6){const[X,Z]=P(s+3,oe+lado*4.5),g=H(X,Z);if(classe(X,Z)==1)continue;caixa(F,X,g-.3,Z,6,4.4,6,-Math.atan2(uz,ux),[.5,.52,.54],s%12?22:12,s)}
+    const lado=P(0,o1+4)[0]>P(0,o0-4)[0]?1:-1,oe=lado>0?o1:o0;for(let s=-30;s<30;s+=6){const[X,Z]=P(s+3,oe+lado*4.5),g=H(X,Z);if(classe(X,Z)==1)continue;caixa(F,X,g-.3,Z,6,4.4,6,-Math.atan2(uz,ux),[.5,.52,.54],s%12?22:12,s);const e=[[-3,-3],[3,-3],[3,3],[-3,3]].map(([a,b])=>[X+ux*a+vx*b,Z+uz*a+vz*b]);e.forEach((q,i)=>parede(...q,...e[(i+1)%4],g-3,g+4.1))}
   }
   const add=(b,m)=>{const o=new T.Mesh(b.geo(),m);o.castShadow=o.receiveShadow=true;scene.add(o)};
   const tb=tex('balastro.jpg',true),mb=new T.MeshStandardMaterial({roughness:1});mb.onBeforeCompile=s=>{s.uniforms.uA={value:tb};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=position;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;uniform sampler2D uA;').replace('#include <color_fragment>','diffuseColor.rgb=texture2D(uA,vW.xz/1.7).rgb;')};
-  mb.side=T.DoubleSide;add(BA,mb);add(RA,new T.MeshStandardMaterial({color:0x7d7a76,metalness:.85,roughness:.35,side:T.DoubleSide}));add(CO,MF);
+  mb.side=T.DoubleSide;add(BA,mb);scene.children[scene.children.length-1].name='balastro';add(RA,new T.MeshStandardMaterial({color:0x7d7a76,metalness:.85,roughness:.35,side:T.DoubleSide}));add(CO,MF);
   // travessas
   const pts=[];for(const r of O.rail){for(const q of reamostra(r.p,.72))pts.push(q)}const tv=new T.InstancedMesh(new T.BoxGeometry(2.5,.16,.26),new T.MeshStandardMaterial({color:0x9a948a,roughness:.95}),pts.length),m=new T.Matrix4;let k=0;for(const r of O.rail){const q=reamostra(r.p,.72);q.forEach((c,i)=>{const a=q[Math.max(0,i-1)],b=q[Math.min(q.length-1,i+1)];m.makeRotationY(Math.atan2(b[0]-a[0],b[2]-a[2])).setPosition(c[0],c[1]-.2,c[2]);tv.setMatrixAt(k++,m)})}tv.receiveShadow=true;scene.add(tv);
 }
