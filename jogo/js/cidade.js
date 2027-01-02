@@ -1,6 +1,6 @@
 // Vida da cidade: compras, esplanadas, conversas, paragens, bancos, cães, pombos, boleias e recados.
 // Falas, recados e pessoas são inventados.
-import*as T from'three';import{Builder,clamp,wrap}from'./util.js';import{H,alturaEm,classe}from'./chao.js';import{paredes}from'./fisica.js';import{junta}from'./lugares.js';import*as Vi from'./vida.js';import*as Gr from'./gare.js';import*as R from'./rede.js';import*as Pq from'./parques.js';import{LJ,MENU}from'./lojas.js';import{POR}from'./predios.js';
+import*as T from'three';import{Builder,clamp,wrap}from'./util.js';import{H,alturaEm,classe}from'./chao.js';import{paredes}from'./fisica.js';import{junta}from'./lugares.js';import*as Vi from'./vida.js';import*as Gr from'./gare.js';import*as Ru from'./rua.js';import*as R from'./rede.js';import*as Pq from'./parques.js';import{LJ,MENU}from'./lojas.js';import{POR}from'./predios.js';
 const{anda,senta}=Pq,A=L=>L[Math.random()*L.length|0],tiraP=p=>{const i=Vi.gente.indexOf(p);if(i>=0)Vi.gente.splice(i,1)};
 const ENT=[];let bk=null,Ob=null;const COMPRA=new Set(['Banco','Dentista','Clínica','Imobiliária','Cabeleireiro','Barbearia','Estética','Polícia','Contabilidade','Oficina']);
 // ---------- lojas
@@ -46,7 +46,7 @@ function pombos(dt,W){let n=0,a=0;const P=W.P;for(const B of BAN){B.t-=dt;if(!B.
 // ---------- preparação
 export function preparar(scene,W,O){Ob=O;for(const d of POR){if(Math.abs(alturaEm(d[0]+d[3],d[1]+d[4],d[2]+.5)-d[2])>.45||classe(d[0]+d[3]*1.9,d[1]+d[4]*1.9)==1)continue;const k=gk(d[0],d[1]);gp.has(k)||gp.set(k,[]);gp.get(k).push(d)}for(const l of LJ){const q=pt(l,l.du,0),k=gk(q[0],q[1]);gl.has(k)||gl.set(k,[]);gl.get(k).push(l);ENT.push({t:'loja',x:l.m[0],z:l.m[1],l,R:48})}
   {const q=Gr.P(0,12);ENT.push({t:'gare',x:q[0],z:q[1],R:85})}for(const b of O.bench)ENT.push({t:'banco',x:b[0],z:b[1],b:[b[0],b[1],b[2]??(b[0]*5)%6],R:70});
-  for(const p of O.bus){if(classe(p[0],p[1])==1)continue;let a=null;for(let i=0;i<16&&a==null;i++){const t=i*Math.PI/8;if(classe(p[0]+Math.sin(t)*2.4,p[1]+Math.cos(t)*2.4)==1||classe(p[0]+Math.sin(t)*4,p[1]+Math.cos(t)*4)==1)a=t}if(a==null)continue;const e={t:'par',x:p[0],z:p[1],a,R:75};ENT.push(e);Vi.paragens.push(e)}bichos(scene)}
+  for(const p of Ru.PARA){const e={t:'par',x:p.x+Math.sin(p.a)*(p.abr?.15:.35),z:p.z+Math.cos(p.a)*(p.abr?.15:.35),a:p.a,R:75};ENT.push(e);Vi.paragens.push(e)}bichos(scene)}
 export function limpa(){for(const e of ENT)e.v=null;for(const l of LJ)l.oc=0;Pq.limpa();pass=null}
 // ---------- boleias, recados e conversas com o jogador
 const RUAS=[['Avenida dos Bons Amigos',330,-240],['Largo da República',110,-560],['Avenida de Santa Maria',455,-770],['Rua Elias Garcia',-420,-60],['Avenida Cidade de Londres',-260,-620],['Rua Cidade de Paris',-60,-660],['Avenida Fernão Mendes Pinto',640,-900],['Avenida dos Missionários',-380,-620],['Avenida Infante Dom Henrique',930,-590],['Rua António Nunes Sequeira',250,-320],['Rua Ribeira das Jardas',-850,-812],['Rua Mira Sintra',-10,-948]];

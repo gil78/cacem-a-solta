@@ -21,7 +21,7 @@ function caixaL(B,l,u,y,w,su,sy,sw,c,g=0){ // u ao longo da montra, w para dentr
 function interior(B,X,V,l){const r=rnd(l.s*13+5),n=l.nome,W=l.bw,D=l.prof,c=(u,y,w,a,b,d,k,g)=>caixaL(B,l,u,y,w,a,b,d,k,g),x=(u,y,w,a,b,d,k,g)=>caixaL(X,l,u,y,w,a,b,d,k,g),v=(u,y,w,a,b,d,k=[.6,.72,.72],g)=>caixaL(V,l,u,y,w,a,b,d,k,g),pick=L=>L[r()*L.length|0];
   const com=COMIDA.includes(n),te=Math.min(2.85,l.base+2.9-l.yf),par=hx(pick(['#efe8d8','#e6ddc6','#dfe5e2','#f1ece4','#e8d8c0'])),ch=hx(pick(['#b9a78c','#a59c90','#8d7358','#c9c2b4'])),ca=hx(pick(['#2b2e31','#e6e4dd','#4a3626','#35463d'])),md=hx(pick(['#8a6238','#6b4a2c','#a98554']));
   // caixa da sala
-  c(0,-.06,D/2,W,.06,D,ch);c(0,te,D/2,W,.05,D,[.82,.81,.77]);c(-W/2+.03,0,D/2,.06,te,D,par);c(W/2-.03,0,D/2,.06,te,D,par);c(0,0,D-.03,W,te,.06,par.map(q=>q*.92));for(let w=1;w<D;w+=1.7)c(0,te-.05,w,.16,.05,1,[2.2,2.1,1.9]);
+  const Wi=W-.26;c(0,-.06,D/2,Wi,.06,D,ch);c(0,te,D/2,Wi,.05,D,[.82,.81,.77]);c(-Wi/2+.03,0,D/2,.06,te,D,par);c(Wi/2-.03,0,D/2,.06,te,D,par);c(0,0,D-.03,Wi,te,.06,par.map(q=>q*.92));for(let w=1;w<D;w+=1.7)c(0,te-.05,w,.16,.05,1,[2.2,2.1,1.9]);
   // montra e porta aberta
   const pu=l.du,lp=.60,s=Math.sign(pu),vu0=-s*W/2,vu1=pu-s*lp,mu=(vu0+vu1)/2,mw=Math.abs(vu1-vu0),hp=2.12,topo=l.sg+.02-l.yf;for(const[i,y]of l.deg)x(pu,y-l.yf-.5,-i*.3+.15,1.44,.5,.3,[.50,.49,.46]);
   for(const e of[vu0+s*.05,vu1,s*(W/2-.05)])x(e,-.2,.02,.10,topo+.2,.12,ca);x(mu,-.25,.02,mw,.63,.12,ca);x(mu,hp,.02,mw,.07,.12,ca);x(pu,hp,.02,lp*2,.07,.12,ca);x(pu,-.25,.02,lp*2+.1,.25,.16,[.42,.41,.39]);if(topo-hp>.1)x(0,hp+.05,.03,W,topo-hp-.05,.05,ca.map(q=>q*.8+.05));
