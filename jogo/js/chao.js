@@ -13,13 +13,14 @@ export const classe=(x,z)=>{const i=x-X0|0,j=z-Z0|0;return i<0||j<0||i>=X1-X0||j
 const dk=new Map,kk=(x,z)=>(x>>5)*4096+(z>>5);
 // pisos interiores (lojas)
 const pis=new Map;export const PISOS=[];export function novoPiso(m,ux,uz,nx,nz,hw,d,y){const o={m,ux,uz,nx,nz,hw,d,y},v=new Set;PISOS.push(o);for(const u of[-hw,hw])for(const w of[0,d]){const k=kk(Math.floor(m[0]+ux*u-nx*w),Math.floor(m[1]+uz*u-nz*w));if(!v.has(k)){v.add(k);pis.has(k)||pis.set(k,[]);pis.get(k).push(o)}}}
-export function alturaEm(x,z,yr=1e9){const S=pis.get(kk(Math.floor(x),Math.floor(z)));if(S)for(const o of S){const dx=x-o.m[0],dz=z-o.m[1],w=-(dx*o.nx+dz*o.nz);if(w>-.12&&w<o.d+.05&&Math.abs(dx*o.ux+dz*o.uz)<o.hw&&yr>o.y-1.2)return o.y}let y=H(x,z);if(passeio(x,z))y+=.13;const L=dk.get(kk(Math.floor(x),Math.floor(z)));if(L)for(const s of L){const dx=s[3]-s[0],dz=s[5]-s[2],l=dx*dx+dz*dz;let t=((x-s[0])*dx+(z-s[2])*dz)/l;if(t<-.05||t>1.05)continue;const d=Math.abs((x-s[0])*dz-(z-s[2])*dx)/Math.sqrt(l);if(d<s[6]+.9){const h=s[1]+(s[4]-s[1])*t;if(h>y&&h<yr+1.3)y=h}}return y}
+export const ganchos=[]; // pisos sobrepostos (estação): f(x,z,yr) devolve altura ou null
+export function alturaEm(x,z,yr=1e9){for(const f of ganchos){const y=f(x,z,yr);if(y!=null)return y}const S=pis.get(kk(Math.floor(x),Math.floor(z)));if(S)for(const o of S){const dx=x-o.m[0],dz=z-o.m[1],w=-(dx*o.nx+dz*o.nz);if(w>-.12&&w<o.d+.05&&Math.abs(dx*o.ux+dz*o.uz)<o.hw&&yr>o.y-1.2)return o.y}let y=H(x,z);if(passeio(x,z))y+=.13;const L=dk.get(kk(Math.floor(x),Math.floor(z)));if(L)for(const s of L){const dx=s[3]-s[0],dz=s[5]-s[2],l=dx*dx+dz*dz;let t=((x-s[0])*dx+(z-s[2])*dz)/l;if(t<-.05||t>1.05)continue;const d=Math.abs((x-s[0])*dz-(z-s[2])*dx)/Math.sqrt(l);if(d<s[6]+.9){const h=s[1]+(s[4]-s[1])*t;if(h>y&&h<yr+1.3)y=h}}return y}
 const COMUM=`varying vec3 vW;varying vec3 vNW;`;
 function chaoMat(frag,un,rough=.95){
   const m=new T.MeshStandardMaterial({roughness:rough});
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,un,{uMol:U.molhado,uRu:{value:RU}});
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+COMUM).replace('#include <begin_vertex>','#include <begin_vertex>\nvW=position;vNW=normal;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+COMUM+'uniform float uMol;uniform sampler2D uRu;vec3 nT;float rgh;\n'+frag.dec).replace('#include <color_fragment>',frag.cor)
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+COMUM+'uniform float uMol;uniform sampler2D uRu;vec3 nT;float rgh;\n'+frag.dec).replace('#include <color_fragment>','{vec2 q=vW.xz-vec2(34.94,117.8233);q=vec2(dot(q,vec2(-.3172684564,-.9483357668)),dot(q,vec2(.9483357668,-.3172684564)));if(q.x>-12.3&&q.x<16.3&&q.y>-2.9&&q.y<26.3||q.x>-10.3&&q.x<12.3&&q.y>-9.4&&q.y<=-2.9||q.x>-10.5&&q.x<-3.5&&q.y>=26.3&&q.y<41.)discard;}\n'+frag.cor)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(rgh,rgh*.35,uMol);')
     .replace('#include <normal_fragment_maps>','{float ds=1.-smoothstep(40.,140.,length(vViewPosition));vec3 nw=normalize(vNW);nw=normalize(nw+vec3(nT.x,0.,-nT.y)*ds);normal=normalize((viewMatrix*vec4(nw,0.)).xyz);}')};
   m.customProgramCacheKey=()=>frag.k;return m}

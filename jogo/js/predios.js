@@ -1,5 +1,5 @@
 // Edifícios, lojas, sítios conhecidos, estação
-import * as T from 'three';import{tex,img,pixels,U,Builder,rnd,clamp}from'./util.js';import*as Lj from'./lojas.js';import{H,alturaEm,PISOS,classe,novoPiso,tabuleiro,cil,X0,Z0,X1,Z1,fita,reamostra,comp,troço}from'./chao.js';
+import * as T from 'three';import{tex,img,pixels,U,Builder,rnd,clamp}from'./util.js';import*as Lj from'./lojas.js';import*as Ga from'./gare.js';import{H,alturaEm,PISOS,classe,novoPiso,tabuleiro,cil,X0,Z0,X1,Z1,fita,reamostra,comp,troço}from'./chao.js';
 let MF,MT;
 export async function materiais(){
   const[a,m,n]=await Promise.all(['fac_a.jpg','fac_m.png','fac_n.jpg'].map(img));const pa=pixels(a),pm=pixels(m),pn=pixels(n),S=512,N=25,W=2560;
@@ -88,8 +88,9 @@ export function construir(scene,D,O,graf){
     if(b.k=='smaria'||b.k=='capela'||b.k=='bombeiros'||b.k=='igreja'||b.k=='baptista')wc=hex('#f6f4ee');
     if(b.k=='edcacem')wc=hex('#eceae2');
     const Ls=p.map((a,i)=>{const c=p[(i+1)%n];return Math.hypot(c[0]-a[0],c[1]-a[1])});const mx=Math.max(...Ls);
+    if(t=='ind'&&Math.hypot(cx-47.8,cz-108.4)<4)continue; // estação: edifício subterrâneo, construído em gare.js
     if(b.k=='terminal'){for(let i=0;i<n;i++){const a=p[i],c=p[(i+1)%n],l=Ls[i];if(l<20||l>200)continue;
-      parede(a[0],a[1],c[0],c[1],hmin-1,hmax+3);const m=Math.ceil(l/3),ry=-Math.atan2(c[1]-a[1],c[0]-a[0]);for(let k=0;k<m;k++){const t=(k+.5)/m,x=a[0]+(c[0]-a[0])*t,z=a[1]+(c[1]-a[1])*t;if(classe(x,z)==1)continue;caixa(F,x,H(x,z)-1,z,l/m+.02,2.1,.16,ry,[.62,.61,.58],0,S)}}continue} // o contorno do terminal no mapa é o recinto, atravessado pela rua: não é um edifício com telhado. Fica só o muro do lado da linha
+      Ga.murado(parede,a[0],a[1],c[0],c[1],hmin-1,hmax+3);const m=Math.ceil(l/3),ry=-Math.atan2(c[1]-a[1],c[0]-a[0]);for(let k=0;k<m;k++){const t=(k+.5)/m,x=a[0]+(c[0]-a[0])*t,z=a[1]+(c[1]-a[1])*t;if(classe(x,z)==1||Ga.abre(x,z))continue;caixa(F,x,H(x,z)-1,z,l/m+.02,2.1,.16,ry,[.62,.61,.58],0,S)}}continue} // o contorno do terminal no mapa é o recinto, atravessado pela rua: não é um edifício com telhado. Fica só o muro do lado da linha
     if(t=='cob'){const yc=Math.max(base+4.4,hmax+3.7);plano(F,p,yc,1,0,S,wc,b.h);plano(F,p,yc-.3,-1,0,S,wc,b.h);for(let i=0;i<n;i++){const a=p[i],c=p[(i+1)%n],l=Ls[i];if(l>.1)qv(F,a[0],a[1],c[0],c[1],yc-.3,yc,(c[1]-a[1])/l,-(c[0]-a[0])/l,0,0,.1,.1,0,S,wc);cil(F,a[0]*.94+cx*.06,hmin-.2,a[1]*.94+cz*.06,.14,yc-.1-hmin,6,.14,0,0,0,0,.5,.5,.5)}continue}
     const lo=b.lo;const y1s=lo?base+4.6:base; // passagem por baixo
     if(lo){for(const q of lo)for(let i=0;i<q.length;i++){const a=q[i],c=q[(i+1)%q.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.05)continue;qv(F,a[0],a[1],c[0],c[1],hmin-.5,y1s,(c[1]-a[1])/l,-(c[0]-a[0])/l,0,0,.1,.1,0,S,wc);parede(a[0],a[1],c[0],c[1],hmin-1,y1s)}plano(F,p,y1s,-1,0,S,[.6,.6,.58])}
@@ -188,14 +189,14 @@ function marcosEspeciais(bl,M,O,scene){
   // Chafariz de D. Maria II (1849)
   {const c=[-605,-245];const x=c[0]+.5,z=c[1]+.5,F=bl(x,z).f,y=H(x,z),st=hex('#bdb4a0');cil(F,x,y-.3,z,2.7,.95,8,2.8,0,0,0,1,...st);cil(F,x,y+.55,z,2.3,.02,8,2.3,0,0,0,1,.12,.16,.13);caixa(F,x,y,z,.95,2.9,.95,.4,st);caixa(F,x,y+2.9,z,1.35,.22,1.35,.4,st);caixa(F,x,y+3.12,z,1,.25,1,.4,st);cil(F,x,y+3.37,z,.14,.25,8,.3,0,0,0,1,...st);cil(F,x,y+3.62,z,.3,.35,8,.22,0,0,0,1,...st);cil(F,x,y+3.97,z,.12,.2,8,.02,0,0,0,1,...st);for(const s of[-1,1])caixa(F,x+Math.cos(.4)*s*1,y+1.5,z-Math.sin(.4)*s*1,1,.06,.06,.4,[.1,.1,.1]);for(let i=0;i<8;i++){const a=i*.785,b=a+.785;parede(x+Math.cos(a)*2.8,z+Math.sin(a)*2.8,x+Math.cos(b)*2.8,z+Math.sin(b)*2.8,y-1,y+1)}M.chafariz={cx:x,cz:z}}
   // muros saloios brancos
-  for(const m of O.walls){for(let i=1;i<m.length;i++){const a=m[i-1],c=m[i],l=Math.hypot(c[0]-a[0],c[1]-a[1]),n=Math.ceil(l/4);for(let k=0;k<n;k++){const g=t=>[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t],p=g((k+.5)/n);if(p[0]<X0||p[0]>X1||p[1]<Z0||p[1]>Z1||classe(...p)==1)continue;caixa(bl(...p).f,p[0],H(...p)-.6,p[1],l/n+.05,2.1,.35,-Math.atan2(c[1]-a[1],c[0]-a[0]),hex('#efece2'),0,k)}parede(a[0],a[1],c[0],c[1],-50,H(a[0],a[1])+1.4)}}
+  for(const m of O.walls){for(let i=1;i<m.length;i++){const a=m[i-1],c=m[i],l=Math.hypot(c[0]-a[0],c[1]-a[1]),n=Math.ceil(l/4);for(let k=0;k<n;k++){const g=t=>[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t],p=g((k+.5)/n);if(p[0]<X0||p[0]>X1||p[1]<Z0||p[1]>Z1||classe(...p)==1||Ga.abre(...p))continue;caixa(bl(...p).f,p[0],H(...p)-.6,p[1],l/n+.05,2.1,.35,-Math.atan2(c[1]-a[1],c[0]-a[0]),hex('#efece2'),0,k)}Ga.murado(parede,a[0],a[1],c[0],c[1],-50,Math.max(H(a[0],a[1]),H(c[0],c[1]))+1.4)}}
   for(const m of O.fences)for(let i=1;i<m.length;i++){const a=m[i-1],c=m[i],l=Math.hypot(c[0]-a[0],c[1]-a[1]),n=Math.ceil(l/2.5);for(let k=0;k<n;k++){const t=(k+.5)/n,x=a[0]+(c[0]-a[0])*t,z=a[1]+(c[1]-a[1])*t;if(x<X0||x>X1||z<Z0||z>Z1||classe(x,z)==1)continue;const F=bl(x,z).f,y=H(x,z),an=-Math.atan2(c[1]-a[1],c[0]-a[0]),g=[.32,.38,.36];caixa(F,x,y-.2,z,.06,1.7,.06,an,g);for(const h of[.3,.8,1.3])caixa(F,x,y+h,z,l/n,.04,.03,an,g)}}
 }
 export const dseg=(x,z,s)=>{const dx=s[2]-s[0],dz=s[3]-s[1],l=dx*dx+dz*dz,t=l?clamp(((x-s[0])*dx+(z-s[1])*dz)/l,0,1):0;return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)};
 export let linhas=[];
 function estacao(C,O,scene){
   const F=C.f,RA=new Builder,BA=new Builder,CO=new Builder(E);linhas=O.rail;
-  const conc=hex('#b9b5ab'),br=[.80,.80,.79];
+  const conc=hex('#b9b5ab'),br=[.80,.80,.79];Ga.nivelar(O);
   for(const r of O.rail){const q=reamostra(r.p,4);fita(BA,q,3.6,-.22);tabuleiro(q,1.05,-.2);
     // taludes do balastro
     for(const s of[-1,1]){let p=-1,p2=-1;q.forEach((c,i)=>{const a=q[Math.max(0,i-1)],b=q[Math.min(q.length-1,i+1)];let dx=b[0]-a[0],dz=b[2]-a[2];const l=Math.hypot(dx,dz);dx/=l;dz/=l;const u=BA.v(c[0]-dz*s*1.8,c[1]-.22,c[2]+dx*s*1.8,-dz*s*.7,.7,dx*s*.7),v=BA.v(c[0]-dz*s*2.6,c[1]-1,c[2]+dx*s*2.6,-dz*s*.7,.7,dx*s*.7);if(p>=0){if(s<0){BA.t(p,u,p2);BA.t(p2,u,v)}else{BA.t(p,p2,u);BA.t(p2,v,u)}}p=u;p2=v})}
@@ -205,25 +206,20 @@ function estacao(C,O,scene){
     // catenária
     const L=comp(r.p);for(let s=20;s<L-5;s+=48){const t=troço(r.p,s,s+1);if(t.length<2)continue;const[a,b]=t;const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1,X=a[0]-dz/l*3,Z=a[2]+dx/l*3;if(X<X0||X>X1||Z<Z0||Z>Z1||classe(X,Z)==1)continue;let ok=true;for(const o of O.rail)for(const p of o.p)if(o!==r&&Math.hypot(p[0]-X,p[2]-Z)<1.6)ok=false;if(!ok)continue;const y=H(X,Z);caixa(CO,X,y-.5,Z,.28,a[1]+7-y,.28,0,[.42,.45,.45]);caixa(CO,(X+a[0])/2,a[1]+5.9,(Z+a[2])/2,3.1,.08,.08,-Math.atan2(a[2]-Z,a[0]-X),[.45,.47,.47])}
     fita(RA,q,.02,5.55);fita(RA,q,.025,6.6)}
-  // plataformas reais (OSM) e cobertura
-  for(const p of O.plat){let cx=0,cz=0;p.forEach(q=>{cx+=q[0]/p.length;cz+=q[1]/p.length});if(Math.hypot(cx-43,cz-115)>160)continue;let a=0;p.forEach((q,i)=>{const r=p[(i+1)%p.length];a+=q[0]*r[1]-q[1]*r[0]});const P=a>0?p:p.slice().reverse();let y=0,k=0;for(const r of O.rail)for(const q of r.p){const d=Math.hypot(q[0]-cx,q[2]-cz);if(d<25){y+=q[1];k++}}y=y/(k||1)+.85;plat.push({P,y});plano(F,P,y,1,0,1,[.72,.70,.66]);P.forEach((q,i)=>{const r=P[(i+1)%P.length],l=Math.hypot(r[0]-q[0],r[1]-q[1]);if(l>.1)qv(F,q[0],q[1],r[0],r[1],y-1.6,y,(r[1]-q[1])/l,-(r[0]-q[0])/l,0,0,.2,.1,0,1,[.6,.58,.55])});
-    // pala metálica ao longo da plataforma
-    let u=[1,0],bL=0;P.forEach((q,i)=>{const r=P[(i+1)%P.length],l=Math.hypot(r[0]-q[0],r[1]-q[1]);if(l>bL){bL=l;u=[(r[0]-q[0])/l,(r[1]-q[1])/l]}});}
   // linha de referência: média das vias junto à estação
   const near=O.rail.filter(r=>r.p.some(q=>Math.hypot(q[0]-43,q[2]-115)<30));let ref=null;for(const r of near)if(!ref||comp(r.p)>comp(ref.p))ref=r;
   if(ref){const q=reamostra(ref.p,2);let k=0;q.forEach((c,i)=>{if(Math.hypot(c[0]-43,c[2]-115)<Math.hypot(q[k][0]-43,q[k][2]-115))k=i});const c=q[k],a=q[Math.max(0,k-15)],b=q[Math.min(q.length-1,k+15)];let ux=b[0]-a[0],uz=b[2]-a[2];const l=Math.hypot(ux,uz);ux/=l;uz/=l;const vx=-uz,vz=ux;
     // centro transversal: média das vias paralelas
     let os=[];for(const r of near)for(const p of r.p){const s=(p[0]-c[0])*ux+(p[2]-c[2])*uz;if(Math.abs(s)<20)os.push((p[0]-c[0])*vx+(p[2]-c[2])*vz)}const o0=Math.min(...os)-6,o1=Math.max(...os)+6,y=c[1];const P=(s,o)=>[c[0]+ux*s+vx*o,c[2]+uz*s+vz*o];ES.p=P;ES.y=y;ES.o0=o0;ES.o1=o1;ES.u=[ux,uz];
     // três abóbadas brancas onduladas
-    const NS=72,NO=10,L=78,B=F;for(const lado of[1,-1]){const G=[];for(let i=0;i<=NS;i++){const row=[];for(let j=0;j<=NO;j++){const s=-L/2+L*i/NS,t=j/NO,o=o0+(o1-o0)*t;const w=Math.abs(Math.sin((s/L+.5)*3*Math.PI)),h=y+6.6+2.6*Math.pow(w,.75)+.9*Math.pow(Math.abs(t-.5)*2,2)-(lado<0?.22:0);const[X,Z]=P(s,o);const e=.05,w2=Math.abs(Math.sin(((s+e)/L+.5)*3*Math.PI)),dh=(2.6*Math.pow(w2,.75)-2.6*Math.pow(w,.75))/e;const nl=Math.hypot(1,Math.min(3,Math.abs(dh)));const d=clamp(dh,-3,3);row.push(B.v(X,h,Z,-d*ux/nl*lado,lado/nl,-d*uz/nl*lado,.1,.1,0,1,...br))}G.push(row)}for(let i=0;i<NS;i++)for(let j=0;j<NO;j++){const a=G[i][j],b=G[i+1][j],c2=G[i+1][j+1],d=G[i][j+1];if(lado>0){B.t(a,d,b);B.t(b,d,c2);}else{B.t(a,b,d);B.t(b,c2,d)}}}
-    for(let i=0;i<=3;i++)for(const o of[o0+1.2,o1-1.2]){const[X,Z]=P(-L/2+L*i/3,o);cil(F,X,y-2.5,Z,.35,9.2,10,.28,0,0,0,1,.12,.13,.14);}
+    const NS=72,NO=10,L=78,B=F,oz=29.4,yv=s=>Ga.carril(s)+6.85;for(const lado of[1,-1]){const G=[];for(let i=0;i<=NS;i++){const row=[];for(let j=0;j<=NO;j++){const s=-L/2+L*i/NS,t=j/NO,o=o0+(oz-o0)*t;const w=Math.abs(Math.sin((s/L+.5)*3*Math.PI)),h=yv(s)+2.6*Math.pow(w,.75)+.9*Math.pow(Math.abs(t-.5)*2,2)-(lado<0?.22:0);const[X,Z]=P(s,o);const e=.05,w2=Math.abs(Math.sin(((s+e)/L+.5)*3*Math.PI)),dh=(2.6*Math.pow(w2,.75)-2.6*Math.pow(w,.75))/e;const nl=Math.hypot(1,Math.min(3,Math.abs(dh)));const d=clamp(dh,-3,3);row.push(B.v(X,h,Z,-d*ux/nl*lado,lado/nl,-d*uz/nl*lado,.1,.1,0,1,...br))}G.push(row)}for(let i=0;i<NS;i++)for(let j=0;j<NO;j++){const a=G[i][j],b=G[i+1][j],c2=G[i+1][j+1],d=G[i][j+1];if(lado>0){B.t(a,d,b);B.t(b,d,c2);}else{B.t(a,b,d);B.t(b,c2,d)}}}
+    for(let i=0;i<=3;i++)for(const o of[o0+1.2,oz-.5]){const s=-L/2+L*i/3,[X,Z]=P(s,o),h=H(X,Z)-.5;cil(F,X,h,Z,.35,yv(s)+.5-h,10,.28,0,0,0,1,.12,.13,.14);for(const[a,b,c,d]of[[-.3,0,.3,0],[0,-.3,0,.3]])parede(X+a,Z+b,X+c,Z+d,h-1,h+6)}
     // mastros inclinados
-    for(const i of[1,2,3])for(const o of[o0-1,o1+1]){const[X,Z]=P(-L/2+L*(i-.5)/3,o),[X2,Z2]=P(-L/2+L*(i-.5)/3+4,o);const n=8;for(let k=0;k<n;k++){const t=k/n;cil(F,X+(X2-X)*t,y-1+13*t,Z+(Z2-Z)*t,.24,13/n+.05,7,.24,0,0,0,1,...br)}}
-    // palas longas
-    for(const sg of[-1,1])for(const p of plat){let mo=0;p.P.forEach(q=>mo+=((q[0]-c[0])*vx+(q[1]-c[2])*vz)/p.P.length);for(let s=L/2+2;s<L/2+62;s+=6){const[X,Z]=P(sg*(s+3),mo);caixa(F,X,p.y+3.9,Z,6.02,.22,6.4,-Math.atan2(uz,ux),[.78,.79,.8]);if(Math.round((s-L/2)/6)%2==0)caixa(F,X,p.y,Z,.3,3.9,.3,-Math.atan2(uz,ux),[.15,.16,.17])}}
+    for(const i of[1,2,3])for(const o of[o0-1,o1+1]){if(i==2&&o<0)continue;const[X,Z]=P(-L/2+L*(i-.5)/3,o),y=H(X,Z)+.5,hm=yv(-L/2+L*(i-.5)/3)+7-y,[X2,Z2]=P(-L/2+L*(i-.5)/3+4,o);const n=1;for(let k=0;k<n;k++){const t=k/n;cil(F,X+(X2-X)*t,y-1+hm*t,Z+(Z2-Z)*t,.24,hm/n+.05,7,.24,0,0,0,1,...br)}}
     // átrio envidraçado do lado de Agualva
-    const lado=P(0,o1+4)[0]>P(0,o0-4)[0]?1:-1,oe=lado>0?o1:o0;for(let s=-30;s<30;s+=6){const[X,Z]=P(s+3,oe+lado*4.5),g=H(X,Z);if(classe(X,Z)==1)continue;caixa(F,X,g-.3,Z,6,4.4,6,-Math.atan2(uz,ux),[.5,.52,.54],s%12?22:12,s);const e=[[-3,-3],[3,-3],[3,3],[-3,3]].map(([a,b])=>[X+ux*a+vx*b,Z+uz*a+vz*b]);e.forEach((q,i)=>parede(...q,...e[(i+1)%4],g-3,g+4.1))}
+    const lado=P(0,o1+4)[0]>P(0,o0-4)[0]?1:-1,oe=lado>0?o1:o0;for(let s=-30;s<30;s+=6){const[X,Z]=P(s+3,oe+lado*4.5),g=H(X,Z);if(classe(X,Z)==1||s>-18&&s<0)continue;caixa(F,X,g-.3,Z,6,4.4,6,-Math.atan2(uz,ux),[.5,.52,.54],s%12?22:12,s);const e=[[-3,-3],[3,-3],[3,3],[-3,3]].map(([a,b])=>[X+ux*a+vx*b,Z+uz*a+vz*b]);e.forEach((q,i)=>parede(...q,...e[(i+1)%4],g-3,g+4.1))}
   }
+  Ga.erguer(scene,parede);
   const add=(b,m)=>{const o=new T.Mesh(b.geo(),m);o.castShadow=o.receiveShadow=true;scene.add(o)};
   const tb=tex('balastro.jpg',true),mb=new T.MeshStandardMaterial({roughness:1});mb.onBeforeCompile=s=>{s.uniforms.uA={value:tb};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=position;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;uniform sampler2D uA;').replace('#include <color_fragment>','diffuseColor.rgb=texture2D(uA,vW.xz/1.7).rgb;')};
   mb.side=T.DoubleSide;add(BA,mb);scene.children[scene.children.length-1].name='balastro';add(RA,new T.MeshStandardMaterial({color:0x7d7a76,metalness:.85,roughness:.35,side:T.DoubleSide}));add(CO,MF);

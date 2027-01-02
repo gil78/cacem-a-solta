@@ -1,6 +1,6 @@
 // Vida da cidade: compras, esplanadas, conversas, paragens, bancos, cães, pombos, boleias e recados.
 // Falas, recados e pessoas são inventados.
-import*as T from'three';import{Builder,clamp,wrap}from'./util.js';import{H,alturaEm,classe}from'./chao.js';import{paredes}from'./fisica.js';import{junta}from'./lugares.js';import*as Vi from'./vida.js';import*as R from'./rede.js';import*as Pq from'./parques.js';import{LJ,MENU}from'./lojas.js';import{POR}from'./predios.js';
+import*as T from'three';import{Builder,clamp,wrap}from'./util.js';import{H,alturaEm,classe}from'./chao.js';import{paredes}from'./fisica.js';import{junta}from'./lugares.js';import*as Vi from'./vida.js';import*as Gr from'./gare.js';import*as R from'./rede.js';import*as Pq from'./parques.js';import{LJ,MENU}from'./lojas.js';import{POR}from'./predios.js';
 const{anda,senta}=Pq,A=L=>L[Math.random()*L.length|0],tiraP=p=>{const i=Vi.gente.indexOf(p);if(i>=0)Vi.gente.splice(i,1)};
 const ENT=[];let bk=null,Ob=null;const COMPRA=new Set(['Banco','Dentista','Clínica','Imobiliária','Cabeleireiro','Barbearia','Estética','Polícia','Contabilidade','Oficina']);
 // ---------- lojas
@@ -24,6 +24,7 @@ const E_={
  loja:(e,W,X)=>{const l=e.l,t=estadia(l,X.hora),L=[];for(const[u,w,yw,dt,y]of l.cad){if(Math.random()<t*W.nC){const[x,z]=pt(l,u,w);L.push([x,z,dt?l.yaw+yw+(Math.PI):l.yaw+yw+Math.PI,(dt?l.yf:l.yf+y)+.47,1])}}sentados(e,X,0,L);
   if(X.hora>7.5&&X.hora<21)for(let i=0;i<2;i++)if(Math.random()<.55*W.nC){const p=roupaCivil();irLoja(p,l);p.fl=i&&Math.random()<.5?2:3;const q=pt(l,p.su,p.sw);p.x=q[0];p.z=q[1];p.y=l.yf;p.intoc=p.calmo=1;p.e=null;p.ult=l;Vi.gente.push(p)}},
  banco:(e,W,X)=>{const[x,z,a]=e.b,h=alturaEm(x,z,H(x,z)+1)+.48,L=[];for(const s of[-.45,.45])if(Math.random()<.5*W.nC&&X.hora>8&&X.hora<22)L.push([x+Math.cos(a)*s,z-Math.sin(a)*s,a,h,0]);sentados(e,X,0,L)},
+ gare:(e,W,X)=>{const n=X.hora>5.5&&X.hora<24?Math.round((6+Math.random()*4)*W.nC):1;for(let i=0;i<n;i++){const q=Gr.lugarGente();if(!q)continue;const p=roupaCivil();p.fixo=1;[p.x,p.z,p.y,p.yaw]=q;const m=Math.random();p.maos=m<.35?6:m<.5?5:0;p.esp=e;Vi.gente.push(p);e.v.push(p)}const L=[];for(const b of Gr.BAN)if(Math.random()<.3*W.nC)L.push([b[0],b[1],Math.random()<.5?1.248:-1.893,b[2]+.48,0]);sentados(e,X,0,L.slice(0,5))},
  par:(e,W,X)=>{const n=X.hora>6&&X.hora<23?Math.round(.6+Math.random()*4.2*W.nC):0;for(let i=0;i<n;i++){const p=roupaCivil(),s=(i-1)*.95+Math.random()*.3,f=.35+Math.random()*.5;p.fixo=1;p.x=e.x+Math.cos(e.a)*s+Math.sin(e.a)*f;p.z=e.z-Math.sin(e.a)*s+Math.cos(e.a)*f;p.y=alturaEm(p.x,p.z,H(p.x,p.z)+1);p.yaw=e.a+(Math.random()-.5);p.maos=Math.random()<.5?6:0;p.esp=e;Vi.gente.push(p);e.v.push(p)}}};
 // ---------- conversas na rua
 function conversa(p,X){const n=2+(Math.random()<.35),L=[p];for(let i=1;i<n;i++){const q=Vi.pessoa();Object.assign(q,{e:p.e,s:Math.max(1,p.s-1.5*i),d:p.d,lado:p.lado});Vi.gente.push(q);L.push(q)}const cx=p.x,cz=p.z;let T_=14+Math.random()*30;L.forEach((q,i)=>{const a=i/n*6.283+p.yaw,x=cx+Math.sin(a)*.62,z=cz+Math.cos(a)*.62;let mau=0;paredes(x,z,.3,p.y,()=>mau=1);q.x=mau?cx+(i?.5:0):x;q.z=mau?cz+(i?.3:0):z;q.y=alturaEm(q.x,q.z,p.y+.5);q.yaw=Math.atan2(cx-q.x,cz-q.z);q.ct=T_;q.maos=0;const f=Math.random()*9;q.faz=(q,dt)=>{q.ct-=dt;q.fase+=dt*1.8;q.v=q.amp=0;q.maos=Math.sin(q.ct*.7+f)>.25?7:0;Vi.mat(q);if(q.ct<0){q.maos=0;q.faz=null;Vi.agarra(q)}}})}
@@ -44,7 +45,7 @@ function pombos(dt,W){let n=0,a=0;const P=W.P;for(const B of BAN){B.t-=dt;if(!B.
   pomb.count=n;asas.count=a;pomb.instanceMatrix.needsUpdate=asas.instanceMatrix.needsUpdate=true}
 // ---------- preparação
 export function preparar(scene,W,O){Ob=O;for(const d of POR){if(Math.abs(alturaEm(d[0]+d[3],d[1]+d[4],d[2]+.5)-d[2])>.45||classe(d[0]+d[3]*1.9,d[1]+d[4]*1.9)==1)continue;const k=gk(d[0],d[1]);gp.has(k)||gp.set(k,[]);gp.get(k).push(d)}for(const l of LJ){const q=pt(l,l.du,0),k=gk(q[0],q[1]);gl.has(k)||gl.set(k,[]);gl.get(k).push(l);ENT.push({t:'loja',x:l.m[0],z:l.m[1],l,R:48})}
-  for(const b of O.bench)ENT.push({t:'banco',x:b[0],z:b[1],b:[b[0],b[1],b[2]??(b[0]*5)%6],R:70});
+  {const q=Gr.P(0,12);ENT.push({t:'gare',x:q[0],z:q[1],R:85})}for(const b of O.bench)ENT.push({t:'banco',x:b[0],z:b[1],b:[b[0],b[1],b[2]??(b[0]*5)%6],R:70});
   for(const p of O.bus){if(classe(p[0],p[1])==1)continue;let a=null;for(let i=0;i<16&&a==null;i++){const t=i*Math.PI/8;if(classe(p[0]+Math.sin(t)*2.4,p[1]+Math.cos(t)*2.4)==1||classe(p[0]+Math.sin(t)*4,p[1]+Math.cos(t)*4)==1)a=t}if(a==null)continue;const e={t:'par',x:p[0],z:p[1],a,R:75};ENT.push(e);Vi.paragens.push(e)}bichos(scene)}
 export function limpa(){for(const e of ENT)e.v=null;for(const l of LJ)l.oc=0;Pq.limpa();pass=null}
 // ---------- boleias, recados e conversas com o jogador
